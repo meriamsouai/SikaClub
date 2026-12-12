@@ -438,8 +438,8 @@ export function AddInvoicePage() {
                       </div>
                     </div>
                   ) : null}
-                  <label className="block text-sm font-medium text-[#6C1A1A]">
-                    {copy.unitLabel}
+                  <label className="block text-sm font-medium text-ink">
+                    <span className="text-[#6C1A1A]">{copy.unitLabel}</span>
                     <select
                       value={draft.quantityUnit}
                       onChange={(event) =>
@@ -457,8 +457,8 @@ export function AddInvoicePage() {
                       </option>
                     </select>
                   </label>
-                  <label className="block text-sm font-medium text-[#6C1A1A]">
-                    {copy.quantity}
+                  <label className="block text-sm font-medium text-ink">
+                    <span className="text-[#6C1A1A]">{copy.quantity}</span>
                     <input
                       type="number"
                       min="1"
