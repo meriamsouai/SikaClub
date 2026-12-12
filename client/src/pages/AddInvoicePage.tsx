@@ -134,6 +134,7 @@ export function AddInvoicePage() {
       : wizardStep === "distributor"
         ? copy.pickDistributor
         : copy.pickQuantity;
+  const lineEntryOpen = wizardOpen || lines.length === 0;
   const pageSteps = [
     { number: 1, label: copy.step1 },
     { number: 2, label: copy.step2 },
@@ -378,7 +379,7 @@ export function AddInvoicePage() {
                   <p className="text-xs text-muted sm:text-sm">{copy.catalogHint}</p>
                 </div>
               </div>
-              {wizardOpen ? (
+              {lineEntryOpen ? (
                 <p className="mt-4 text-sm font-semibold text-sika-red">{wizardTitle}</p>
               ) : null}
             </div>
@@ -386,7 +387,7 @@ export function AddInvoicePage() {
             <div className="space-y-5 p-4 sm:p-5">
               {loading ? <p className="text-sm text-muted">{messages.nav.loading}</p> : null}
               {!loading && products.length === 0 ? <Alert>{copy.loadFailed}</Alert> : null}
-              {wizardOpen && wizardStep === "product" ? (
+              {lineEntryOpen && wizardStep === "product" ? (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {products.map((product) => (
                     <button
@@ -406,7 +407,7 @@ export function AddInvoicePage() {
                 </div>
               ) : null}
 
-              {wizardOpen && wizardStep === "distributor" ? (
+              {lineEntryOpen && wizardStep === "distributor" ? (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {DISTRIBUTORS.map((item) => (
                     <button
@@ -424,7 +425,7 @@ export function AddInvoicePage() {
                 </div>
               ) : null}
 
-              {wizardOpen && wizardStep === "quantity" ? (
+              {lineEntryOpen && wizardStep === "quantity" ? (
                 <div className="mx-auto max-w-md space-y-4">
                   {draftProduct ? (
                     <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas/40 p-3">
@@ -481,15 +482,17 @@ export function AddInvoicePage() {
                 </div>
               ) : null}
 
-              {wizardOpen ? (
+              {lineEntryOpen ? (
                 <div className="flex flex-wrap justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={goBackInWizard}
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
-                  >
-                    {wizardStep === "product" ? copy.cancel : copy.back}
-                  </button>
+                  {wizardStep !== "product" ? (
+                    <button
+                      type="button"
+                      onClick={goBackInWizard}
+                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                    >
+                      {copy.back}
+                    </button>
+                  ) : null}
                   {editingKey ? (
                     <button
                       type="button"
@@ -502,7 +505,7 @@ export function AddInvoicePage() {
                 </div>
               ) : null}
 
-              {!wizardOpen ? (
+              {!lineEntryOpen ? (
                 <div className="space-y-3">
                   {lines.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
