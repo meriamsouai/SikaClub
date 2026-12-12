@@ -247,9 +247,9 @@ const fr = {
     attachmentsPrompt: "Ajouter la/les pièce(s) jointe(s) à votre facture (5 maximum).",
     attachmentsLabel: "Pièces jointes",
     reviewPrompt: "Vérifiez que toutes les données sont correctes avant de confirmer l’envoi.",
-    confirmSubmitTitle: "Confirmer l’envoi de la facture",
+    confirmSubmitTitle: "Voulez-vous vraiment soumettre cette facture ?",
     confirmSubmitMessage:
-      "Voulez-vous vraiment soumettre cette facture ? Vérifiez que toutes les données sont correctes : vous ne pourrez plus les modifier après l’envoi.",
+      "Vérifiez que toutes les données sont correctes : vous ne pourrez plus les modifier après l’envoi.",
     confirmSubmitLabel: "Confirmer et envoyer",
     selectedFile: "fichier sélectionné",
     selectedFiles: "fichiers sélectionnés",

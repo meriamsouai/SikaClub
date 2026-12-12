@@ -392,9 +392,9 @@ export function AddInvoicePage() {
       <form onSubmit={handleFormSubmit} className="space-y-5">
         {pageStep === 1 ? (
           <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
-            <div className="border-b border-line bg-canvas/80 px-5 py-4">
+            <div className="border-b border-[#6C1A1A]/10 bg-gradient-to-r from-[#6C1A1A]/5 via-white to-white px-5 py-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sika-yellow text-sm font-bold text-ink">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">
                   1
                 </span>
                 <div>
@@ -462,7 +462,7 @@ export function AddInvoicePage() {
                     </div>
                   ) : null}
                   <label className="block text-sm font-medium text-ink">
-                    <span className="font-bold text-sika-red">{copy.unitLabel}</span>
+                    <span className="font-medium text-sika-red">{copy.unitLabel}</span>
                     <select
                       value={draft.quantityUnit}
                       onChange={(event) =>
@@ -481,7 +481,7 @@ export function AddInvoicePage() {
                     </select>
                   </label>
                   <label className="block text-sm font-medium text-ink">
-                    <span className="font-bold text-sika-red">{copy.quantity}</span>
+                    <span className="font-medium text-sika-red">{copy.quantity}</span>
                     <input
                       type="number"
                       min="1"
@@ -582,9 +582,11 @@ export function AddInvoicePage() {
                               title={copy.removeLine}
                               aria-label={copy.removeLine}
                               onClick={() => setLineToRemove(line)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-[#6C1A1A] hover:border-[#6C1A1A] hover:bg-[#6C1A1A]/5"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-sika-red hover:border-sika-red/30 hover:bg-red-50"
                             >
-                              <span aria-hidden="true">×</span>
+                              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
                             </button>
                           </div>
                         </div>
@@ -616,8 +618,8 @@ export function AddInvoicePage() {
 
         {pageStep === 2 ? (
           <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
-            <div className="flex items-center gap-3 border-b border-line bg-canvas/80 px-5 py-4">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sika-yellow text-sm font-bold text-ink">2</span>
+            <div className="flex items-center gap-3 border-b border-[#6C1A1A]/10 bg-gradient-to-r from-[#6C1A1A]/5 via-white to-white px-5 py-4">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">2</span>
               <div>
                 <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.uploadLabel}</h2>
                 <p className="text-xs text-muted sm:text-sm">{copy.uploadHint}</p>
@@ -693,21 +695,33 @@ export function AddInvoicePage() {
 
         {pageStep === 3 ? (
           <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
-            <div className="border-b border-line bg-canvas/80 px-5 py-4">
+            <div className="border-b border-[#6C1A1A]/10 bg-gradient-to-r from-[#6C1A1A]/5 via-white to-white px-5 py-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sika-yellow text-sm font-bold text-ink">3</span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">3</span>
                 <div>
                   <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.step3}</h2>
                   <p className="text-xs text-muted sm:text-sm">{copy.recapTable}</p>
+                  <p className="mt-1 text-sm font-semibold text-sika-red">{copy.reviewPrompt}</p>
                 </div>
               </div>
             </div>
             <div className="space-y-5 p-5">
-              <p className="text-sm font-semibold text-sika-red">{copy.reviewPrompt}</p>
               <p className="text-sm text-[#6C1A1A]">
                 <span className="font-bold">{copy.invoiceDate}:</span>{" "}
                 <span className="font-semibold text-ink">{invoiceDate}</span>
               </p>
+              <div>
+                <p className="text-sm font-bold text-[#6C1A1A]">
+                  {copy.attachmentsLabel}: {files.length}
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {files.map((file, index) => (
+                    <li key={`${file.name}-${file.lastModified}-${index}`} className="break-all text-sm text-ink">
+                      {file.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <div className="space-y-3">
                 {lines.map((line) => {
                   const product = products.find((item) => item.id === line.productId);
@@ -732,18 +746,6 @@ export function AddInvoicePage() {
                     </div>
                   );
                 })}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-[#6C1A1A]">
-                  {copy.attachmentsLabel}: {files.length}
-                </p>
-                <ul className="mt-2 space-y-1">
-                  {files.map((file, index) => (
-                    <li key={`${file.name}-${file.lastModified}-${index}`} className="break-all text-sm text-ink">
-                      {file.name}
-                    </li>
-                  ))}
-                </ul>
               </div>
               <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
