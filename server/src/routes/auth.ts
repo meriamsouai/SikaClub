@@ -12,7 +12,12 @@ import { requireAuth } from "../middleware/auth";
 import { AppError } from "../middleware/errorHandler";
 import { validateBody } from "../middleware/validate";
 import { env } from "../config/env";
-import { sendAccountRequestEmail, sendAccountRequestReceivedEmail } from "../lib/mail";
+import {
+  isSmtpConfigured,
+  sendAccountRequestEmail,
+  sendAccountRequestReceivedEmail,
+  sendPasswordResetEmail,
+} from "../lib/mail";
 import {
   changePasswordSchema,
   forgotPasswordSchema,
@@ -290,7 +295,17 @@ router.post(
   asyncHandler(async (req, res) => {
     const input = req.body as ForgotPasswordInput;
     const message =
-      "Si un compte approuvé existe avec cet e-mail, un lien de réinitialisation a été préparé.";
+      "Si un compte approuvé existe avec cet e-mail, vous recevrez un lien de réinitialisation.";
+    const smtpConfigured = isSmtpConfigured();
+
+    if (env.isProduction && !smtpConfigured) {
+      throw new AppError(
+        503,
+        "La réinitialisation du mot de passe est temporairement indisponible.",
+        "SMTP_FAILED",
+      );
+    }
+
     const user = await UserModel.findOne({ email: input.email }).select("+password");
 
     if (!user || user.status !== "approved" || !user.password) {
@@ -306,12 +321,31 @@ router.post(
       expiresAt: new Date(Date.now() + RESET_TTL_MS),
     });
 
-    const resetUrl = `${env.clientOrigin}/reset-password?token=${encodeURIComponent(token)}`;
-    console.info(`Password reset link for ${user.email}: ${resetUrl}`);
+    const resetUrl = new URL("/reset-password", env.clientOrigin);
+    resetUrl.searchParams.set("token", token);
+
+    if (smtpConfigured) {
+      try {
+        await sendPasswordResetEmail({
+          to: user.email,
+          firstName: user.firstName,
+          resetUrl: resetUrl.toString(),
+        });
+      } catch (error) {
+        await PasswordResetModel.deleteOne({
+          user: user._id,
+          tokenHash: hashToken(token),
+        });
+        console.error(
+          "Password reset email delivery failed:",
+          error instanceof Error ? error.message : "Unknown mail error",
+        );
+      }
+    }
 
     res.json({
       message,
-      ...(env.isProduction ? {} : { resetUrl }),
+      ...(!smtpConfigured && !env.isProduction ? { resetUrl: resetUrl.toString() } : {}),
     });
   }),
 );

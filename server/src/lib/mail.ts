@@ -22,6 +22,54 @@ function createTransport() {
   } as any);
 }
 
+export function isSmtpConfigured(): boolean {
+  return Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
+}
+
+export async function sendPasswordResetEmail(input: {
+  to: string;
+  firstName: string;
+  resetUrl: string;
+}) {
+  const transport = createTransport();
+  const escapeHtml = (value: string) =>
+    value.replace(/[&<>"']/g, (character) => {
+      const entities: Record<string, string> = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      };
+      return entities[character];
+    });
+
+  await transport.sendMail({
+    from: mailFrom(),
+    to: input.to,
+    subject: "Réinitialisation de votre mot de passe — Club Etancheurs SIKA",
+    text: [
+      `Bonjour ${input.firstName},`,
+      "",
+      "Vous avez demandé la réinitialisation de votre mot de passe.",
+      "Utilisez le lien ci-dessous dans l’heure qui suit :",
+      input.resetUrl,
+      "",
+      "Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.",
+      "",
+      "SIKA Tunisie",
+    ].join("\n"),
+    html: `
+      <p>Bonjour ${escapeHtml(input.firstName)},</p>
+      <p>Vous avez demandé la réinitialisation de votre mot de passe.</p>
+      <p>Utilisez ce lien dans l’heure qui suit :</p>
+      <p><a href="${escapeHtml(input.resetUrl)}">Réinitialiser mon mot de passe</a></p>
+      <p>Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.</p>
+      <p>SIKA Tunisie</p>
+    `,
+  });
+}
+
 export async function sendAccountApprovedEmail(input: {
   to: string;
   firstName: string;

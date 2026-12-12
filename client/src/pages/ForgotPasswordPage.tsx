@@ -53,13 +53,15 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout title={messages.auth.forgotTitle} description={messages.auth.forgotDescription}>
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      <form className="space-y-5" onSubmit={handleSubmit}>
         {error ? <Alert>{translateError(error.code, error.message, messages)}</Alert> : null}
         <TextField
           large
           label={messages.auth.email}
           name="email"
           type="email"
+          required
+          requiredMark
           autoComplete="username"
           value={email}
           onChange={(event) => setEmail(event.target.value)}

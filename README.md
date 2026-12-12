@@ -33,6 +33,8 @@ Required in `server/.env`:
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 - `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (only for seeding; use a strong password)
 
+SMTP must be configured in production for password-reset links to be emailed. In local development without SMTP, the reset page shows a development-only link.
+
 **Never commit `server/.env`.** It is gitignored on purpose.
 
 Optional local MongoDB via Docker:
