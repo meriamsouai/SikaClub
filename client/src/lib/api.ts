@@ -358,7 +358,10 @@ export function getProducts() {
 export function previewInvoicePoints(
   lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" }>,
 ) {
-  return request<{ estimatedPoints: number }>("/api/invoices/points-preview", {
+  return request<
+    | { canEstimate: true; estimatedPoints: number }
+    | { canEstimate: false }
+  >("/api/invoices/points-preview", {
     method: "POST",
     body: JSON.stringify({ lines }),
   });

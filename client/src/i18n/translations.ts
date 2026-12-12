@@ -259,7 +259,9 @@ const fr = {
     tiersHint: "Paliers",
     estimatedPoints: "Estimation des jetons si la facture est approuvée",
     estimatedHint:
-      "Estimation provisoire selon l’année en cours et les factures déjà validées. Le montant final peut changer si d’autres factures sont validées avant la vôtre.",
+      "Estimation basée sur vos factures déjà validées cette année. Le montant définitif sera calculé après approbation par l’administrateur.",
+    pendingRequestsEstimate:
+      "Nous ne pouvons pas vous donner d’estimation pour le moment, car vous avez déjà une ou plusieurs demandes en attente de traitement.",
     previewFailed: "Impossible de calculer l’estimation des jetons.",
     retryEstimate: "Réessayer",
     submitSuccess: "Votre demande a été envoyée avec succès. Vous pouvez suivre votre demande",

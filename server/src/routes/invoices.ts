@@ -20,6 +20,7 @@ import {
   sendInvoiceSubmittedEmail,
 } from "../lib/mail";
 import { nextInvoiceReference } from "../models/Counter";
+import { AvoirModel } from "../models/Avoir";
 import { InvoiceModel, toAdminInvoice, toPublicInvoice, type InvoiceDocument } from "../models/Invoice";
 import { ProductModel, toPublicProduct } from "../models/Product";
 import { UserModel } from "../models/User";
@@ -80,6 +81,15 @@ router.post(
     const parsed = pointsPreviewSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(400, "Certains champs sont invalides.", "VALIDATION");
 
+    const [pendingInvoice, pendingAvoir] = await Promise.all([
+      InvoiceModel.exists({ user: req.authUser!._id, status: "pending" }),
+      AvoirModel.exists({ user: req.authUser!._id, status: "pending" }),
+    ]);
+    if (pendingInvoice || pendingAvoir) {
+      res.json({ canEstimate: false });
+      return;
+    }
+
     const productIds = parsed.data.lines.map((line) => line.productId);
     const products = await ProductModel.find({
       _id: { $in: productIds },
@@ -106,6 +116,7 @@ router.post(
     const year = Number(currentTunisDate().slice(0, 4));
     const approvedInputs = await getYearlyPointInputs(req.authUser!._id, year);
     res.json({
+      canEstimate: true,
       estimatedPoints: pointsDeltaCents(approvedInputs, added) / 100,
     });
   }),

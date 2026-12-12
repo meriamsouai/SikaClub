@@ -124,6 +124,7 @@ export function AddInvoicePage() {
   const [lineToRemove, setLineToRemove] = useState<InvoiceLineDraft | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [estimatedPoints, setEstimatedPoints] = useState<number | null>(null);
+  const [hasPendingRequests, setHasPendingRequests] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewRetry, setPreviewRetry] = useState(0);
@@ -151,12 +152,14 @@ export function AddInvoicePage() {
   useEffect(() => {
     if (pageStep !== 2 || lines.length === 0) {
       setEstimatedPoints(null);
+      setHasPendingRequests(false);
       setPreviewError(null);
       return;
     }
 
     let active = true;
     setEstimatedPoints(null);
+    setHasPendingRequests(false);
     setPreviewError(null);
     setPreviewLoading(true);
     previewInvoicePoints(
@@ -166,8 +169,13 @@ export function AddInvoicePage() {
         quantityUnit,
       })),
     )
-      .then(({ estimatedPoints: estimate }) => {
-        if (active) setEstimatedPoints(estimate);
+      .then((result) => {
+        if (!active) return;
+        if (result.canEstimate) {
+          setEstimatedPoints(result.estimatedPoints);
+        } else {
+          setHasPendingRequests(true);
+        }
       })
       .catch((err) => {
         if (active) {
@@ -322,7 +330,7 @@ export function AddInvoicePage() {
       return;
     }
     if (pageStep === 2) {
-      if (lines.length === 0 || files.length === 0 || estimatedPoints === null) {
+      if (lines.length === 0 || files.length === 0) {
         setError(files.length === 0 ? copy.needFile : copy.needProduct);
         return;
       }
@@ -332,8 +340,8 @@ export function AddInvoicePage() {
 
   async function submitInvoiceAfterConfirmation() {
     clearNotice();
-    if (lines.length === 0 || files.length === 0 || estimatedPoints === null) {
-      setError(files.length === 0 ? copy.needFile : estimatedPoints === null ? copy.previewFailed : copy.needProduct);
+    if (lines.length === 0 || files.length === 0) {
+      setError(files.length === 0 ? copy.needFile : copy.needProduct);
       return;
     }
     const body = new FormData();
@@ -355,7 +363,6 @@ export function AddInvoicePage() {
       setSuccess(true);
       setLines([]);
       setFiles([]);
-      setEstimatedPoints(null);
       setPageStep(1);
       setWizardOpen(true);
       setDraft(emptyLineDraft());
@@ -734,15 +741,19 @@ export function AddInvoicePage() {
                 ) : null}
               </div>
               <div className="rounded-lg border border-[#6C1A1A]/20 bg-[#F1E2D1]/40 px-4 py-3">
-                <p className="text-sm font-semibold text-[#6C1A1A]">{copy.estimatedPoints}</p>
                 {previewLoading ? (
-                  <p className="mt-1 text-sm text-muted">{messages.nav.loading}</p>
+                  <p className="text-sm text-muted">{messages.nav.loading}</p>
+                ) : hasPendingRequests ? (
+                  <p className="text-sm leading-5 text-muted">{copy.pendingRequestsEstimate}</p>
                 ) : estimatedPoints !== null ? (
-                  <p className="mt-1 text-xl font-bold tabular-nums text-ink">
-                    {formatPoints(estimatedPoints, locale)} {messages.points.eyebrow.toLowerCase()}
-                  </p>
+                  <>
+                    <p className="text-sm font-semibold text-[#6C1A1A]">{copy.estimatedPoints}</p>
+                    <p className="mt-1 text-xl font-bold tabular-nums text-ink">
+                      {formatPoints(estimatedPoints, locale)} {messages.points.eyebrow.toLowerCase()}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted">{copy.estimatedHint}</p>
+                  </>
                 ) : null}
-                <p className="mt-1 text-xs leading-5 text-muted">{copy.estimatedHint}</p>
                 {previewError ? (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <p className="text-sm text-red-700">{previewError}</p>
@@ -769,7 +780,7 @@ export function AddInvoicePage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting || loading || previewLoading || estimatedPoints === null}
+                  disabled={submitting || loading || previewLoading}
                   className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-6 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}
