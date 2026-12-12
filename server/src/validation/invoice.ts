@@ -16,7 +16,7 @@ export const invoiceLineSchema = z.object({
 });
 
 export const pointsPreviewSchema = z.object({
-  lines: z.array(invoiceLineSchema).min(1, "Ajoutez au moins un produit."),
+  lines: z.array(invoiceLineSchema.omit({ distributor: true })).min(1, "Ajoutez au moins un produit."),
 });
 
 export const createInvoiceSchema = z.object({
