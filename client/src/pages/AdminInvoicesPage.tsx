@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useLanguage } from "../context/LanguageContext";
 import {
@@ -19,10 +20,10 @@ type PendingAction =
   | { type: "approve"; invoice: AdminInvoice }
   | { type: "reject"; invoice: AdminInvoice };
 
-function statusBulletClass(status: InvoiceStatus) {
-  if (status === "approved") return "bg-emerald-500";
-  if (status === "pending") return "bg-amber-500";
-  return "bg-red-500";
+function statusBadgeClass(status: InvoiceStatus) {
+  if (status === "approved") return "bg-emerald-50 text-emerald-800";
+  if (status === "pending") return "bg-amber-50 text-amber-900";
+  return "bg-red-50 text-red-800";
 }
 
 export function AdminInvoicesPage() {
@@ -97,21 +98,23 @@ export function AdminInvoicesPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{messages.admin.invoices}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {tab === "pending" ? messages.admin.invoicesDescription : messages.admin.invoicesHistoryDescription}
-        </p>
-      </div>
+      <AdminPageHeader
+        title={messages.admin.invoices}
+        description={tab === "pending" ? messages.admin.invoicesDescription : messages.admin.invoicesHistoryDescription}
+        backTo="/admin"
+        backLabel={messages.admin.backToDashboard}
+      />
 
-      <div className="flex gap-1 overflow-x-auto border-b border-line">
+      <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-sika-yellow/50 bg-sika-yellow-soft/70 p-1.5 shadow-sm" role="tablist">
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "pending"}
           onClick={() => setTab("pending")}
-          className={`shrink-0 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
+          className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sika-red/30 ${
             tab === "pending"
-              ? "border-sika-red text-sika-red-dark"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-white text-sika-red-dark shadow-sm ring-1 ring-sika-yellow/40"
+              : "text-muted hover:bg-white/70 hover:text-ink"
           }`}
         >
           {messages.admin.invoicesPendingTab}
@@ -119,11 +122,13 @@ export function AdminInvoicesPage() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === "history"}
           onClick={() => setTab("history")}
-          className={`shrink-0 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
+          className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sika-red/30 ${
             tab === "history"
-              ? "border-sika-red text-sika-red-dark"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-white text-sika-red-dark shadow-sm ring-1 ring-sika-yellow/40"
+              : "text-muted hover:bg-white/70 hover:text-ink"
           }`}
         >
           {messages.admin.invoicesHistoryTab}
@@ -143,7 +148,7 @@ export function AdminInvoicesPage() {
         ) : (
           <div className="space-y-4">
             {pending.map((invoice) => (
-              <article key={invoice.id} className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
+              <article key={invoice.id} className="rounded-xl border border-sika-yellow/50 bg-gradient-to-br from-white to-sika-yellow-soft/25 p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <p className="text-sm font-bold text-sika-red">{invoice.reference}</p>
@@ -197,7 +202,7 @@ export function AdminInvoicesPage() {
                     type="button"
                     disabled={busy || !invoiceAmounts[invoice.id] || Number(invoiceAmounts[invoice.id]) <= 0}
                     onClick={() => setPendingAction({ type: "approve", invoice })}
-                    className="inline-flex h-9 items-center rounded-md bg-sika-red px-3 text-sm font-semibold text-white hover:bg-sika-red-dark disabled:opacity-60"
+                    className="inline-flex h-9 items-center rounded-md bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {messages.admin.approve}
                   </button>
@@ -222,10 +227,10 @@ export function AdminInvoicesPage() {
           {messages.admin.noReviewedInvoices}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-line bg-white">
+        <div className="overflow-hidden rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-[76rem] w-full text-left text-sm">
-              <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
+              <thead className="border-b border-line text-[11px] uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-4 py-3 font-medium">{messages.invoices.reference}</th>
                   <th className="px-4 py-3 font-medium">{messages.admin.name}</th>
@@ -244,7 +249,7 @@ export function AdminInvoicesPage() {
                 {reviewed.map((invoice) => {
                   const files = invoice.fileUrls?.length ? invoice.fileUrls : [invoice.fileUrl];
                   return (
-                    <tr key={invoice.id} className="border-b border-line align-top transition-colors last:border-0 hover:bg-canvas/50">
+                    <tr key={invoice.id} className="border-b border-line align-top transition-colors last:border-0 hover:bg-sika-yellow-soft/50">
                         <td className="px-3 py-2.5 font-semibold text-sika-red">{invoice.reference}</td>
                         <td className="px-3 py-2.5">
                         <p className="font-medium text-ink">{invoice.userName}</p>
@@ -279,11 +284,7 @@ export function AdminInvoicesPage() {
                           : formatTnd(invoice.billedAmountCents / 100, locale)}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-2 font-medium text-ink">
-                          <span
-                            className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusBulletClass(invoice.status)}`}
-                            aria-hidden="true"
-                          />
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(invoice.status)}`}>
                           {messages.invoices.statusLabels[invoice.status]}
                         </span>
                       </td>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { useLanguage } from "../context/LanguageContext";
 import { ApiError, getAdminClientDetails, resolveMediaUrl } from "../lib/api";
 import { formatPoints, formatTnd } from "../lib/format";
@@ -56,15 +57,30 @@ export function AdminClientDetailPage() {
   }, [load]);
 
   if (loading) {
-    return <p className="text-sm text-muted">{messages.nav.loading}</p>;
+    return (
+      <div className="space-y-5">
+        <AdminPageHeader
+          title={copy.clientDetailTitle}
+          description=""
+          backTo="/admin/clients"
+          backLabel={copy.backToClients}
+        />
+        <div className="rounded-xl border border-sika-yellow/40 bg-gradient-to-r from-sika-yellow-soft/50 to-white p-5 text-sm text-muted shadow-sm">
+          {messages.nav.loading}
+        </div>
+      </div>
+    );
   }
 
   if (error || !details) {
     return (
-      <div className="space-y-4">
-        <Link to="/admin/clients" className="text-sm font-semibold text-sika-red-dark hover:underline">
-          ← {copy.backToClients}
-        </Link>
+      <div className="space-y-5">
+        <AdminPageHeader
+          title={copy.clientDetailTitle}
+          description=""
+          backTo="/admin/clients"
+          backLabel={copy.backToClients}
+        />
         <Alert>{error ?? copy.loadFailed}</Alert>
       </div>
     );
@@ -75,47 +91,41 @@ export function AdminClientDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <Link to="/admin/clients" className="text-sm font-semibold text-sika-red-dark hover:underline">
-          ← {copy.backToClients}
-        </Link>
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{copy.clientDetailTitle}</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              {user.firstName} {user.surname}
-            </h1>
-            <p className="mt-1 text-sm text-muted">{user.companyName}</p>
-          </div>
-          <span className={`inline-flex w-fit rounded-full px-3 py-1 text-sm font-semibold ${statusClass(user.status)}`}>
-            {copy.statusLabels[user.status]}
-          </span>
-        </div>
+      <AdminPageHeader
+        title={`${user.firstName} ${user.surname}`}
+        description={`${copy.clientDetailTitle} · ${user.companyName}`}
+        backTo="/admin/clients"
+        backLabel={copy.backToClients}
+      />
+      <div className="-mt-4 flex justify-end">
+        <span className={`inline-flex w-fit rounded-full px-3 py-1 text-sm font-semibold ${statusClass(user.status)}`}>
+          {copy.statusLabels[user.status]}
+        </span>
       </div>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={copy.accountDetails}>
-        <div className="rounded-lg border border-line bg-white p-4">
+        <div className="rounded-xl border border-sika-yellow/40 bg-gradient-to-br from-white to-sika-yellow-soft/35 p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{messages.auth.email}</p>
           <p className="mt-1 break-all font-medium text-ink">{user.email}</p>
         </div>
-        <div className="rounded-lg border border-line bg-white p-4">
+        <div className="rounded-xl border border-sika-yellow/40 bg-gradient-to-br from-white to-sika-yellow-soft/35 p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{messages.auth.phone}</p>
           <p className="mt-1 font-medium text-ink">{user.phone || empty}</p>
         </div>
-        <div className="rounded-lg border border-line bg-white p-4">
+        <div className="rounded-xl border border-sika-red/20 bg-gradient-to-br from-white to-red-50/60 p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{copy.currentBalance}</p>
           <p className="mt-1 text-xl font-bold tabular-nums text-sika-red">
             {formatPoints(user.totalPoints, locale)} {copy.pointsShort}
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-white p-4">
+        <div className="rounded-xl border border-sika-yellow/40 bg-gradient-to-br from-white to-sika-yellow-soft/35 p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{copy.joinedOn}</p>
           <p className="mt-1 font-medium text-ink">{dateOnly(user.createdAt)}</p>
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-white">
-        <div className="border-b border-line px-4 py-3">
+      <section className="overflow-hidden rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
+        <div className="border-b border-sika-yellow/30 bg-sika-yellow-soft/60 px-4 py-3">
           <h2 className="font-semibold text-ink">{copy.invoiceHistory} ({invoices.length})</h2>
         </div>
         {invoices.length === 0 ? (
@@ -197,8 +207,8 @@ export function AdminClientDetailPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-white">
-        <div className="border-b border-line px-4 py-3">
+      <section className="overflow-hidden rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
+        <div className="border-b border-sika-yellow/30 bg-sika-yellow-soft/60 px-4 py-3">
           <h2 className="font-semibold text-ink">{copy.redemptionHistory} ({redemptions.length})</h2>
         </div>
         {redemptions.length === 0 ? (
@@ -237,8 +247,8 @@ export function AdminClientDetailPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-white">
-        <div className="border-b border-line px-4 py-3">
+      <section className="overflow-hidden rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
+        <div className="border-b border-sika-yellow/30 bg-sika-yellow-soft/60 px-4 py-3">
           <h2 className="font-semibold text-ink">{copy.pointHistory} ({pointEntries.length})</h2>
         </div>
         {pointEntries.length === 0 ? (
@@ -265,8 +275,8 @@ export function AdminClientDetailPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-white">
-        <div className="border-b border-line px-4 py-3">
+      <section className="overflow-hidden rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
+        <div className="border-b border-sika-yellow/30 bg-sika-yellow-soft/60 px-4 py-3">
           <h2 className="font-semibold text-ink">{copy.adminHistory} ({auditEvents.length})</h2>
         </div>
         {auditEvents.length === 0 ? (

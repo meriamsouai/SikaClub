@@ -24,3 +24,21 @@ body {
 #root {
   min-height: 100vh;
 }
+
+.admin-main table thead {
+  background-color: var(--color-sika-yellow-soft);
+}
+
+.admin-main table thead th {
+  border-color: rgb(244 195 0 / 24%);
+  color: var(--color-sika-red-dark);
+  font-weight: 700;
+}
+
+.admin-main table tbody tr:nth-child(even) {
+  background-color: #fffdf5;
+}
+
+.admin-main table tbody tr:hover {
+  background-color: var(--color-sika-yellow-soft);
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AdminPageTabs } from "../components/AdminPageTabs";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { Alert } from "../components/Alert";
 import { ImageUploadField } from "../components/ImageUploadField";
 import { TextField } from "../components/TextField";
@@ -143,7 +144,9 @@ export function AdminAdsPage() {
     return (
       <article
         key={ad.id}
-        className={`rounded-lg border bg-white p-4 ${ad.active ? "border-line" : "border-dashed border-muted opacity-80"}`}
+        className={`rounded-xl border p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${
+          ad.active ? "border-emerald-200 bg-white" : "border-dashed border-slate-300 bg-slate-50/80 opacity-80"
+        }`}
       >
         <div className="mb-3 grid grid-cols-2 gap-2">
           <div>
@@ -200,10 +203,12 @@ export function AdminAdsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.ads}</h1>
-        <p className="mt-1 text-sm text-muted">{copy.adsDescription}</p>
-      </div>
+      <AdminPageHeader
+        title={copy.ads}
+        description={copy.adsDescription}
+        backTo="/admin"
+        backLabel={copy.backToDashboard}
+      />
 
       <AdminPageTabs
         formLabel={copy.tabForm}
@@ -216,7 +221,7 @@ export function AdminAdsPage() {
       {message ? <Alert tone="warning">{message}</Alert> : null}
 
       {tab === "form" ? (
-        <form className="space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
+        <form className="space-y-4 rounded-xl border border-sika-yellow/50 bg-gradient-to-br from-white to-sika-yellow-soft/30 p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
           <h2 className="text-base font-semibold text-ink">{editingId ? copy.editAd : copy.addAd}</h2>
           <TextField
             label={copy.adTitle}
@@ -284,17 +289,22 @@ export function AdminAdsPage() {
         </p>
       ) : (
         <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{copy.sectionActive}</h2>
+          <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/35 p-4 sm:p-5">
+            <header className="flex items-center justify-between gap-3">
+              <h2 className="font-semibold text-emerald-900">{copy.sectionActive}</h2>
+              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-emerald-800">{activeAds.length}</span>
+            </header>
             {activeAds.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-4 py-5 text-sm text-muted">{copy.noAds}</p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{activeAds.map(renderAdCard)}</div>
             )}
           </section>
-          <div className="border-t border-line" />
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{copy.sectionHidden}</h2>
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-100/70 p-4 sm:p-5">
+            <header className="flex items-center justify-between gap-3">
+              <h2 className="font-semibold text-slate-700">{copy.sectionHidden}</h2>
+              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-slate-600">{hiddenAds.length}</span>
+            </header>
             {hiddenAds.length === 0 ? (
               <p className="text-sm text-muted">—</p>
             ) : (

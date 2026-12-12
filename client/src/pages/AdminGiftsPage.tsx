@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AdminPageTabs } from "../components/AdminPageTabs";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { Alert } from "../components/Alert";
 import { ImageUploadField } from "../components/ImageUploadField";
 import { TextField } from "../components/TextField";
@@ -137,7 +138,9 @@ export function AdminGiftsPage() {
     return (
       <article
         key={gift.id}
-        className={`rounded-lg border bg-white p-4 ${gift.active ? "border-line" : "border-dashed border-muted opacity-80"}`}
+        className={`rounded-xl border p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${
+          gift.active ? "border-emerald-200 bg-white" : "border-dashed border-slate-300 bg-slate-50/80 opacity-80"
+        }`}
       >
         <div className="mb-3 aspect-[4/3] overflow-hidden rounded-md bg-sika-yellow-soft p-3">
           <img
@@ -173,10 +176,12 @@ export function AdminGiftsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.gifts}</h1>
-        <p className="mt-1 text-sm text-muted">{copy.giftsDescription}</p>
-      </div>
+      <AdminPageHeader
+        title={copy.gifts}
+        description={copy.giftsDescription}
+        backTo="/admin"
+        backLabel={copy.backToDashboard}
+      />
 
       <AdminPageTabs
         formLabel={copy.tabForm}
@@ -189,7 +194,7 @@ export function AdminGiftsPage() {
       {message ? <Alert tone="warning">{message}</Alert> : null}
 
       {tab === "form" ? (
-        <form className="space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
+        <form className="space-y-4 rounded-xl border border-sika-yellow/50 bg-gradient-to-br from-white to-sika-yellow-soft/30 p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
           <h2 className="text-base font-semibold text-ink">{editingId ? copy.editGift : copy.addGift}</h2>
           <TextField
             label={copy.giftName}
@@ -256,17 +261,22 @@ export function AdminGiftsPage() {
         </p>
       ) : (
         <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{copy.sectionActive}</h2>
+          <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/35 p-4 sm:p-5">
+            <header className="flex items-center justify-between gap-3">
+              <h2 className="font-semibold text-emerald-900">{copy.sectionActive}</h2>
+              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-emerald-800">{activeGifts.length}</span>
+            </header>
             {activeGifts.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-4 py-5 text-sm text-muted">—</p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{activeGifts.map(renderGiftCard)}</div>
             )}
           </section>
-          <div className="border-t border-line" />
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{copy.sectionHidden}</h2>
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-100/70 p-4 sm:p-5">
+            <header className="flex items-center justify-between gap-3">
+              <h2 className="font-semibold text-slate-700">{copy.sectionHidden}</h2>
+              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-slate-600">{hiddenGifts.length}</span>
+            </header>
             {hiddenGifts.length === 0 ? (
               <p className="text-sm text-muted">—</p>
             ) : (

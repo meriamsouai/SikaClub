@@ -7,16 +7,19 @@ type AdminPageTabsProps = {
 
 export function AdminPageTabs({ formLabel, listLabel, active, onChange }: AdminPageTabsProps) {
   return (
-    <div className="flex gap-1 border-b border-line" role="tablist">
+    <div
+      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-sika-yellow/50 bg-sika-yellow-soft/70 p-1.5 shadow-sm"
+      role="tablist"
+    >
       <button
         type="button"
         role="tab"
         aria-selected={active === "form"}
         onClick={() => onChange("form")}
-        className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+        className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sika-red/30 ${
           active === "form"
-            ? "border-sika-red text-sika-red-dark"
-            : "border-transparent text-muted hover:text-ink"
+            ? "bg-white text-sika-red-dark shadow-sm ring-1 ring-sika-yellow/40"
+            : "text-muted hover:bg-white/70 hover:text-ink"
         }`}
       >
         {formLabel}
@@ -26,10 +29,10 @@ export function AdminPageTabs({ formLabel, listLabel, active, onChange }: AdminP
         role="tab"
         aria-selected={active === "list"}
         onClick={() => onChange("list")}
-        className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+        className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sika-red/30 ${
           active === "list"
-            ? "border-sika-red text-sika-red-dark"
-            : "border-transparent text-muted hover:text-ink"
+            ? "bg-white text-sika-red-dark shadow-sm ring-1 ring-sika-yellow/40"
+            : "text-muted hover:bg-white/70 hover:text-ink"
         }`}
       >
         {listLabel}

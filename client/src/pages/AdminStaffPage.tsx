@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 import { Alert } from "../components/Alert";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { TextField } from "../components/TextField";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -89,15 +90,17 @@ export function AdminStaffPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.staff}</h1>
-        <p className="mt-1 text-sm text-muted">{copy.staffDescription}</p>
-      </div>
+      <AdminPageHeader
+        title={copy.staff}
+        description={copy.staffDescription}
+        backTo="/admin"
+        backLabel={copy.backToDashboard}
+      />
 
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}
 
-      <form className="space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
+      <form className="space-y-4 rounded-xl border border-sika-yellow/50 bg-gradient-to-br from-white to-sika-yellow-soft/30 p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
         <h2 className="text-base font-semibold text-ink">{copy.addStaff}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -143,7 +146,7 @@ export function AdminStaffPage() {
       ) : staff.length === 0 ? (
         <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{copy.noStaff}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
           <table className="min-w-[48rem] w-full text-left text-sm">
             <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -164,7 +167,13 @@ export function AdminStaffPage() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5">{member.email}</td>
-                  <td className="px-3 py-2.5">{copy.statusLabels[member.status]}</td>
+                  <td className="px-3 py-2.5">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      member.status === "disabled" ? "bg-slate-100 text-slate-700" : "bg-emerald-50 text-emerald-800"
+                    }`}>
+                      {copy.statusLabels[member.status]}
+                    </span>
+                  </td>
                   <td className="px-3 py-2.5">{member.phone}</td>
                   <td className="px-3 py-2.5">
                     {member.role === "super_admin" || member.id === user?.id ? (

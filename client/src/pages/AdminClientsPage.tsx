@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, Fragment, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { AdminPageTabs } from "../components/AdminPageTabs";
 import { Alert } from "../components/Alert";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -7,14 +8,13 @@ import { useLanguage } from "../context/LanguageContext";
 import {
   ApiError,
   banClient,
-  getAdminUserPoints,
   getClients,
   getLeaderboard,
   unbanClient,
 } from "../lib/api";
 import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
-import type { PublicPointEntry, PublicUser } from "../types";
+import type { PublicUser } from "../types";
 
 type LeaderboardUser = PublicUser & {
   rank: number;
@@ -23,6 +23,25 @@ type LeaderboardUser = PublicUser & {
 };
 
 type ClientSort = "name" | "status";
+type ClientGroupTone = "active" | "banned" | "rejected";
+
+const clientGroupClasses: Record<ClientGroupTone, { section: string; heading: string; count: string }> = {
+  active: {
+    section: "border-emerald-200",
+    heading: "bg-emerald-50 text-emerald-900",
+    count: "bg-white text-emerald-800",
+  },
+  banned: {
+    section: "border-red-200",
+    heading: "bg-red-50 text-red-900",
+    count: "bg-white text-red-800",
+  },
+  rejected: {
+    section: "border-amber-200",
+    heading: "bg-amber-50 text-amber-900",
+    count: "bg-white text-amber-800",
+  },
+};
 
 function matchesQuery(user: PublicUser, query: string) {
   const needle = query.trim().toLowerCase();
@@ -42,6 +61,14 @@ function matchesQuery(user: PublicUser, query: string) {
 
 function fullName(user: PublicUser) {
   return `${user.firstName} ${user.surname}`.trim();
+}
+
+function statusBadgeClass(status: PublicUser["status"]) {
+  if (status === "approved") return "bg-emerald-50 text-emerald-800";
+  if (status === "banned") return "bg-red-50 text-red-800";
+  if (status === "rejected") return "bg-amber-50 text-amber-900";
+  if (status === "pending") return "bg-sky-50 text-sky-800";
+  return "bg-slate-100 text-slate-700";
 }
 
 function sortClients(list: PublicUser[], sortBy: ClientSort) {
@@ -66,9 +93,6 @@ export function AdminClientsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [entries, setEntries] = useState<PublicPointEntry[]>([]);
-  const [entriesLoading, setEntriesLoading] = useState(false);
   const [banTarget, setBanTarget] = useState<PublicUser | null>(null);
   const [banBusy, setBanBusy] = useState(false);
 
@@ -107,26 +131,6 @@ export function AdminClientsPage() {
     return { activeUsers: active, bannedUsers: banned, rejectedUsers: rejected };
   }, [users, query, sortBy]);
 
-  async function togglePoints(userId: string) {
-    if (expandedId === userId) {
-      setExpandedId(null);
-      setEntries([]);
-      return;
-    }
-    setExpandedId(userId);
-    setEntriesLoading(true);
-    setError(null);
-    try {
-      const result = await getAdminUserPoints(userId);
-      setEntries(result.entries);
-    } catch (err) {
-      setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : copy.loadFailed);
-      setExpandedId(null);
-    } finally {
-      setEntriesLoading(false);
-    }
-  }
-
   async function confirmBanToggle() {
     if (!banTarget) return;
     const isBanned = banTarget.status === "banned";
@@ -150,10 +154,9 @@ export function AdminClientsPage() {
     }
   }
 
-  function renderClientRows(list: PublicUser[], muted = false): ReactNode {
+  function renderClientRows(list: PublicUser[]): ReactNode {
     return list.map((user) => (
-      <Fragment key={user.id}>
-        <tr className={`border-b border-line last:border-0 ${muted ? "bg-canvas/40" : ""}`}>
+      <tr key={user.id} className="border-b border-line/80 transition-colors last:border-0 hover:bg-sika-yellow-soft/45">
           <td className="px-4 py-3 font-medium text-ink">
             {user.firstName} {user.surname}
           </td>
@@ -161,8 +164,7 @@ export function AdminClientsPage() {
           <td className="px-4 py-3">{user.email}</td>
           <td className="px-4 py-3">{user.phone}</td>
           <td className="px-4 py-3">
-            <span className="inline-flex items-center gap-2">
-              <span className={`h-2.5 w-2.5 rounded-full ${user.status === "approved" ? "bg-emerald-500" : user.status === "banned" ? "bg-red-600" : "bg-slate-400"}`} />
+            <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(user.status)}`}>
               {copy.statusLabels[user.status]}
             </span>
           </td>
@@ -173,17 +175,10 @@ export function AdminClientsPage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 to={`/admin/clients/${user.id}`}
-                className="text-sm font-semibold text-sika-red-dark hover:underline"
+                className="inline-flex min-h-9 items-center rounded-lg border border-sika-yellow/60 bg-white px-3 text-sm font-semibold text-sika-red-dark shadow-sm transition hover:border-sika-red/30 hover:bg-sika-yellow-soft"
               >
                 {copy.clientDetails}
               </Link>
-              <button
-                type="button"
-                onClick={() => void togglePoints(user.id)}
-                className="text-sm font-semibold text-sika-red-dark hover:underline"
-              >
-                {expandedId === user.id ? copy.hidePoints : copy.viewPoints}
-              </button>
               {user.status === "approved" || user.status === "banned" ? (
                 <button
                   type="button"
@@ -230,32 +225,43 @@ export function AdminClientsPage() {
             </div>
           </td>
         </tr>
-        {expandedId === user.id ? (
-          <tr className="border-b border-line bg-canvas/50">
-            <td colSpan={7} className="px-4 py-3">
-              {entriesLoading ? (
-                <p className="text-sm text-muted">{messages.nav.loading}</p>
-              ) : entries.length === 0 ? (
-                <p className="text-sm text-muted">{messages.points.empty}</p>
-              ) : (
-                <ul className="space-y-1 text-sm">
-                  {entries.map((entry) => (
-                    <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{entry.label}</span>
-                      <span className="font-semibold tabular-nums text-sika-red">
-                        {entry.points > 0 ? "+" : ""}
-                        {formatPoints(entry.points, locale)} ·{" "}
-                        {new Date(entry.createdAt).toLocaleDateString("fr-FR")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </td>
-          </tr>
-        ) : null}
-      </Fragment>
     ));
+  }
+
+  function renderClientGroup(
+    list: PublicUser[],
+    title: string,
+    tone: ClientGroupTone,
+  ): ReactNode {
+    if (list.length === 0) return null;
+    const styles = clientGroupClasses[tone];
+
+    return (
+      <section className={`overflow-hidden rounded-xl border bg-white shadow-sm ${styles.section}`}>
+        <div className={`flex items-center justify-between gap-3 border-b border-line/60 px-4 py-3 ${styles.heading}`}>
+          <h2 className="font-semibold">{title}</h2>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${styles.count}`}>
+            {list.length}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="min-w-[68rem] w-full text-left text-sm">
+            <thead className="border-b border-line bg-sika-yellow-soft/70 text-[11px] uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-4 py-3">{copy.name}</th>
+                <th className="px-4 py-3">{messages.auth.company}</th>
+                <th className="px-4 py-3">{messages.auth.email}</th>
+                <th className="px-4 py-3">{messages.auth.phone}</th>
+                <th className="px-4 py-3">{copy.status}</th>
+                <th className="px-4 py-3">{copy.pointsCurrent}</th>
+                <th className="px-4 py-3">{copy.actions}</th>
+              </tr>
+            </thead>
+            <tbody>{renderClientRows(list)}</tbody>
+          </table>
+        </div>
+      </section>
+    );
   }
 
   const hasResults = activeUsers.length > 0 || bannedUsers.length > 0 || rejectedUsers.length > 0;
@@ -263,10 +269,12 @@ export function AdminClientsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.clients}</h1>
-        <p className="mt-1 text-sm text-muted">{copy.clientsDescription}</p>
-      </div>
+      <AdminPageHeader
+        title={copy.clients}
+        description={copy.clientsDescription}
+        backTo="/admin"
+        backLabel={copy.backToDashboard}
+      />
 
       <AdminPageTabs
         formLabel={copy.tabClients}
@@ -280,7 +288,7 @@ export function AdminClientsPage() {
 
       {tab === "form" ? (
         <div className="space-y-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-4 rounded-xl border border-sika-yellow/40 bg-gradient-to-r from-sika-yellow-soft/70 to-white p-4 shadow-sm sm:flex-row sm:items-end">
             <label className="block max-w-xl flex-1 text-sm font-medium text-ink">
               {copy.searchClients}
               <input
@@ -288,7 +296,7 @@ export function AdminClientsPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={copy.searchClientsPlaceholder}
-                className="mt-1.5 h-11 w-full rounded-md border border-line bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-sika-red focus:ring-2 focus:ring-sika-red/20"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-sika-red focus:ring-2 focus:ring-sika-red/20"
               />
             </label>
             <label className="block text-sm font-medium text-ink sm:w-56">
@@ -296,7 +304,7 @@ export function AdminClientsPage() {
               <select
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as ClientSort)}
-                className="mt-1.5 h-11 w-full rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-sika-red focus:ring-2 focus:ring-sika-red/20"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-sika-red focus:ring-2 focus:ring-sika-red/20"
               >
                 <option value="name">{copy.sortByName}</option>
                 <option value="status">{copy.sortByStatus}</option>
@@ -310,81 +318,10 @@ export function AdminClientsPage() {
               {users.length === 0 ? copy.noClients : copy.noSearchResults}
             </p>
           ) : (
-            <div className="space-y-6">
-              {activeUsers.length > 0 ? (
-                <div className="overflow-x-auto rounded-lg border border-line bg-white">
-                          <table className="min-w-[68rem] w-full text-left text-sm">
-                            <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
-                      <tr>
-                        <th className="px-4 py-3">{copy.name}</th>
-                        <th className="px-4 py-3">{messages.auth.company}</th>
-                        <th className="px-4 py-3">{messages.auth.email}</th>
-                        <th className="px-4 py-3">{messages.auth.phone}</th>
-                        <th className="px-4 py-3">{copy.status}</th>
-                        <th className="px-4 py-3">{copy.pointsCurrent}</th>
-                        <th className="px-4 py-3">{copy.actions}</th>
-                      </tr>
-                    </thead>
-                    <tbody>{renderClientRows(activeUsers)}</tbody>
-                  </table>
-                </div>
-              ) : null}
-
-              {bannedUsers.length > 0 ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-px flex-1 bg-line" />
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-                      {copy.bannedClientsSection}
-                      {` (${bannedUsers.length})`}
-                    </h2>
-                    <div className="h-px flex-1 bg-line" />
-                  </div>
-                  <div className="overflow-x-auto rounded-lg border border-dashed border-line bg-white">
-                    <table className="min-w-[68rem] w-full text-left text-sm">
-                      <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
-                        <tr>
-                          <th className="px-4 py-3">{copy.name}</th>
-                          <th className="px-4 py-3">{messages.auth.company}</th>
-                          <th className="px-4 py-3">{messages.auth.email}</th>
-                          <th className="px-4 py-3">{messages.auth.phone}</th>
-                          <th className="px-4 py-3">{copy.status}</th>
-                          <th className="px-4 py-3">{copy.pointsCurrent}</th>
-                          <th className="px-4 py-3">{copy.actions}</th>
-                        </tr>
-                      </thead>
-                      <tbody>{renderClientRows(bannedUsers, true)}</tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : null}
-              {rejectedUsers.length > 0 ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-px flex-1 bg-line" />
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-red-700">
-                      {copy.rejectedClientsSection} ({rejectedUsers.length})
-                    </h2>
-                    <div className="h-px flex-1 bg-line" />
-                  </div>
-                  <div className="overflow-x-auto rounded-lg border border-red-200 bg-red-50/40">
-                    <table className="min-w-[68rem] w-full text-left text-sm">
-                      <thead className="border-b border-red-200 bg-red-100/60 text-[11px] uppercase tracking-wide text-red-800">
-                        <tr>
-                          <th className="px-4 py-3">{copy.name}</th>
-                          <th className="px-4 py-3">{messages.auth.company}</th>
-                          <th className="px-4 py-3">{messages.auth.email}</th>
-                          <th className="px-4 py-3">{messages.auth.phone}</th>
-                          <th className="px-4 py-3">{copy.status}</th>
-                          <th className="px-4 py-3">{copy.pointsCurrent}</th>
-                          <th className="px-4 py-3">{copy.actions}</th>
-                        </tr>
-                      </thead>
-                      <tbody>{renderClientRows(rejectedUsers, true)}</tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : null}
+            <div className="space-y-5">
+              {renderClientGroup(activeUsers, copy.activeClientsSection, "active")}
+              {renderClientGroup(bannedUsers, copy.bannedClientsSection, "banned")}
+              {renderClientGroup(rejectedUsers, copy.rejectedClientsSection, "rejected")}
             </div>
           )}
         </div>
@@ -396,7 +333,7 @@ export function AdminClientsPage() {
           ) : leaderboard.length === 0 ? (
             <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{copy.noLeaderboard}</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-line bg-white">
+            <div className="overflow-x-auto rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
               <table className="min-w-[44rem] w-full text-left text-sm">
                 <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>

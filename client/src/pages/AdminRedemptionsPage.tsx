@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { useLanguage } from "../context/LanguageContext";
 import { ApiError, getAdminRedemptions, updateRedemptionStatus } from "../lib/api";
 import { formatPoints } from "../lib/format";
@@ -14,6 +15,12 @@ export function AdminRedemptionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  function statusBadgeClass(status: RedemptionStatus) {
+    if (status === "claimed") return "bg-emerald-50 text-emerald-800";
+    if (status === "cancelled") return "bg-red-50 text-red-800";
+    return "bg-amber-50 text-amber-900";
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -49,10 +56,12 @@ export function AdminRedemptionsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{messages.admin.redemptions}</h1>
-        <p className="mt-1 text-sm text-muted">{messages.admin.redemptionsDescription}</p>
-      </div>
+      <AdminPageHeader
+        title={messages.admin.redemptions}
+        description={messages.admin.redemptionsDescription}
+        backTo="/admin"
+        backLabel={messages.admin.backToDashboard}
+      />
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}
       {loading ? (
@@ -60,7 +69,7 @@ export function AdminRedemptionsPage() {
       ) : redemptions.length === 0 ? (
         <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{messages.admin.noRedemptions}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
           <table className="min-w-[62rem] w-full text-left text-sm">
             <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -84,8 +93,7 @@ export function AdminRedemptionsPage() {
                   <td className="px-3 py-2.5">{item.giftName}</td>
                   <td className="px-3 py-2.5 tabular-nums">{formatPoints(item.pointsSpent, locale)}</td>
                   <td className="px-3 py-2.5 font-medium">
-                    <span className="inline-flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${item.status === "claimed" ? "bg-emerald-500" : item.status === "cancelled" ? "bg-red-600" : "bg-orange-400"}`} />
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(item.status)}`}>
                       {copy.statusLabels[item.status]}
                     </span>
                   </td>
@@ -99,7 +107,7 @@ export function AdminRedemptionsPage() {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => void setStatus(item.id, "claimed")}
-                          className="inline-flex h-8 items-center rounded-md bg-sika-red px-2.5 text-xs font-semibold text-white hover:bg-sika-red-dark disabled:opacity-60"
+                          className="inline-flex h-8 items-center rounded-md bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                         >
                           {messages.admin.markClaimed}
                         </button>
@@ -107,7 +115,7 @@ export function AdminRedemptionsPage() {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => void setStatus(item.id, "cancelled")}
-                          className="inline-flex h-8 items-center rounded-md border border-line px-2.5 text-xs font-semibold hover:bg-canvas disabled:opacity-60"
+                          className="inline-flex h-8 items-center rounded-md border border-red-200 px-2.5 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
                         >
                           {messages.admin.cancelRedemption}
                         </button>

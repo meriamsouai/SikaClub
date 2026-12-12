@@ -101,12 +101,12 @@ export function AdminShell() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex min-h-screen flex-col bg-gradient-to-br from-sika-yellow-soft/50 via-canvas to-white">
       <div className="h-1 shrink-0 bg-sika-yellow" />
       <div className="flex flex-1">
         <aside className="group relative z-20 hidden w-16 shrink-0 lg:block">
-          <div className="absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden border-r border-sika-yellow bg-white transition-[width,box-shadow] duration-200 ease-out group-hover:w-64 group-hover:shadow-lg">
-            <div className="flex items-center border-b border-line px-3 py-4">
+          <div className="absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden border-r border-sika-yellow/60 bg-gradient-to-b from-sika-yellow-soft via-white to-white transition-[width,box-shadow] duration-200 ease-out group-hover:w-64 group-hover:shadow-lg">
+            <div className="flex items-center border-b border-sika-yellow/40 px-3 py-4">
               <img
                 src="/images/logo-club.png"
                 alt={messages.meta.title}
@@ -136,7 +136,7 @@ export function AdminShell() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between gap-3 border-b border-line bg-white px-3 py-2.5 sm:px-5">
+          <header className="flex items-center justify-between gap-3 border-b border-sika-yellow/50 bg-gradient-to-r from-sika-yellow-soft/80 via-white to-white px-3 py-2.5 sm:px-5">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink sm:text-base">
                 {messages.dashboard.hello}, {user?.firstName} {user?.surname}
@@ -177,8 +177,8 @@ export function AdminShell() {
               </button>
             </div>
           </header>
-          <div aria-hidden="true" className="h-px shrink-0 bg-sika-yellow" />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-5 lg:px-8 lg:py-7">
+          <div aria-hidden="true" className="h-px shrink-0 bg-gradient-to-r from-sika-red via-sika-yellow to-transparent" />
+          <main className="admin-main mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-5 lg:px-8 lg:py-7">
             <Outlet />
           </main>
         </div>
@@ -193,8 +193,8 @@ export function AdminShell() {
             aria-label={messages.nav.closeMenu}
             onClick={() => setMenuOpen(false)}
           />
-          <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-4">
+          <div className="relative flex h-full w-72 max-w-[85vw] flex-col border-r border-sika-yellow/50 bg-gradient-to-b from-sika-yellow-soft via-white to-white shadow-xl">
+            <div className="flex items-center justify-between gap-2 border-b border-sika-yellow/40 px-4 py-4">
               <div>
                 <img src="/images/logo-club.png" alt={messages.meta.title} className="h-auto w-24 object-contain" />
                 <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">{messages.admin.workspace}</p>

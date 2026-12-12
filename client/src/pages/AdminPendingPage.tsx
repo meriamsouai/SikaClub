@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useLanguage } from "../context/LanguageContext";
 import { approveAccount, getPendingAccounts, rejectAccount, ApiError } from "../lib/api";
@@ -58,10 +59,7 @@ export function AdminPendingPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{messages.admin.pending}</h1>
-        <p className="mt-1 text-sm text-muted">{messages.admin.pendingDescription}</p>
-      </div>
+      <AdminPageHeader title={messages.admin.pending} description={messages.admin.pendingDescription} />
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}
       {loading ? (
@@ -69,7 +67,7 @@ export function AdminPendingPage() {
       ) : users.length === 0 ? (
         <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{messages.admin.noPending}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
           <table className="min-w-[48rem] w-full text-left text-sm">
             <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -82,7 +80,7 @@ export function AdminPendingPage() {
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user.id} className="border-b border-line transition-colors last:border-0 hover:bg-canvas/60">
+                <tr key={user.id} className="border-b border-line/80 transition-colors last:border-0 hover:bg-sika-yellow-soft/50">
                   <td className="px-3 py-2.5 font-medium text-ink">
                     {user.firstName} {user.surname}
                   </td>
@@ -103,7 +101,7 @@ export function AdminPendingPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setPendingAction({ type: "reject", user })}
-                        className="rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                        className="rounded-md border border-sika-red/20 px-3 py-1.5 text-xs font-semibold text-sika-red-dark hover:bg-red-50 disabled:opacity-60"
                       >
                         {messages.admin.reject}
                       </button>

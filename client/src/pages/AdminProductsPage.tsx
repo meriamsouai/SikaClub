@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert } from "../components/Alert";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { useLanguage } from "../context/LanguageContext";
 import {
   ApiError,
@@ -105,14 +106,16 @@ export function AdminProductsPage() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.products}</h1>
-        <p className="mt-1 text-sm text-muted">{copy.productsDescription}</p>
-      </header>
+      <AdminPageHeader
+        title={copy.products}
+        description={copy.productsDescription}
+        backTo="/admin"
+        backLabel={copy.backToDashboard}
+      />
       {error ? <Alert>{error}</Alert> : null}
       {notice ? <Alert tone="info">{notice}</Alert> : null}
 
-      <form onSubmit={(event) => void submit(event)} className="grid gap-3 rounded-xl border border-line bg-white p-4 shadow-sm sm:grid-cols-2 sm:gap-4 sm:p-5">
+      <form onSubmit={(event) => void submit(event)} className="grid gap-3 rounded-xl border border-sika-yellow/50 bg-gradient-to-br from-white to-sika-yellow-soft/30 p-4 shadow-sm sm:grid-cols-2 sm:gap-4 sm:p-5">
         <label className="text-sm font-medium">{copy.productReference}
           <input required maxLength={64} className={inputClass} value={form.reference} onChange={(event) => setForm((value) => ({ ...value, reference: event.target.value }))} />
         </label>
@@ -150,7 +153,7 @@ export function AdminProductsPage() {
       </form>
 
       {loading ? <p className="text-sm text-muted">{messages.nav.loading}</p> : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto rounded-xl border border-sika-yellow/40 bg-white shadow-sm">
           <table className="min-w-[48rem] w-full text-left text-sm">
             <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -166,7 +169,16 @@ export function AdminProductsPage() {
               {products.map((product) => (
                 <tr key={product.id} className="border-b border-line last:border-0 transition-colors hover:bg-canvas/50">
                   <td className="px-3 py-2.5">{product.reference}</td>
-                  <td className="px-3 py-2.5">{product.name}{product.active ? "" : ` · ${copy.hidden}`}</td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-ink">{product.name}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        product.active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
+                      }`}>
+                        {product.active ? copy.visible : copy.hidden}
+                      </span>
+                    </div>
+                  </td>
                   <td className="px-3 py-2.5">{formatTnd(product.indicativePriceCents / 100, locale)}</td>
                   <td className="px-3 py-2.5">{(product.coefficientBps / 10_000).toFixed(4)}</td>
                   <td className="px-3 py-2.5">{product.rollsPerPalette}</td>
