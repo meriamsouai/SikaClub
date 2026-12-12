@@ -47,9 +47,17 @@ The API uses MongoDB transactions for invoice approval and point spending, so `M
 
 ## Loyalty setup and legacy data
 
-The four seeded products include their indicative price, coefficient, and rolls per palette. Additional products used for invoices must be configured by an admin with an indicative price, a coefficient no greater than `1.20`, and rolls per palette.
+The four seeded products include their jetons-per-roll rate and rolls per palette. Additional products used for invoices must be configured by an admin with a jetons-per-roll rate and rolls per palette.
 
-Loyalty totals use progressive yearly tiers and a 4% cap on validated HT revenue. Jetons are issued into year-tagged lots, expire on December 31 of the following year, and are spent oldest first. Partners only receive jeton totals and tier/expiry information from the API.
+Before deploying the roll-based loyalty changes to a database with existing products or invoices, back up the database and run the one-time migration:
+
+```bash
+npm run migrate:roll-points
+```
+
+The migration configures missing rates for the four seeded products and snapshots the current product rate and palette size onto older invoice lines where the product is configured. It does not change point lots or balances. Review its output for unresolved invoice lines and configure those products before partners use the portal; unconfigured historical invoice lines cannot be used to calculate yearly points.
+
+Loyalty totals use progressive yearly roll tiers. Jetons are issued into year-tagged lots, expire on December 31 of the following year, and are spent oldest first. Partners only receive jeton totals and tier/expiry information from the API.
 
 For the one-time clean-history transition, back up the database, then run the guarded cleanup against the intended database:
 
