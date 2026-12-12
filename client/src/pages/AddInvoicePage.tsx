@@ -516,7 +516,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={goBackInWizard}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
+                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                     >
                       {copy.back}
                     </button>
@@ -524,7 +524,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={cancelLine}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
+                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                     >
                       {copy.cancel}
                     </button>
@@ -587,7 +587,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={startLine}
-                      className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                     >
                       {copy.addAnother}
                     </button>
@@ -614,7 +614,6 @@ export function AddInvoicePage() {
                 <div>
                   <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.step2}</h2>
                   <p className="text-xs text-muted sm:text-sm">{copy.recapTable}</p>
-                  <p className="mt-1 text-sm font-semibold text-sika-red">{copy.reviewPrompt}</p>
                 </div>
               </div>
             </div>
@@ -647,10 +646,9 @@ export function AddInvoicePage() {
               </div>
               <div className="space-y-3 border-t border-line pt-5">
                 <div>
-                  <p className="text-sm font-semibold text-[#6C1A1A]">{copy.uploadLabel}</p>
+                  <p className="text-sm font-semibold text-sika-red">{copy.attachmentsPrompt}</p>
                   <p className="mt-1 text-xs text-muted">{copy.uploadHint}</p>
                 </div>
-                <p className="text-sm font-semibold text-sika-red">{copy.attachmentsPrompt}</p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -697,14 +695,14 @@ export function AddInvoicePage() {
                     setPageStep(1);
                     setError(null);
                   }}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                 >
                   {copy.backToProducts}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || loading}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-6 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-6 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}
                 </button>

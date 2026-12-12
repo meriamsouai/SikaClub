@@ -238,12 +238,10 @@ const fr = {
     changeFile: "Changer le fichier",
     removeFile: "Supprimer",
     pdfSelected: "PDF sélectionné",
-    uploadLabel: "Joindre la facture",
     uploadHint: "Jusqu’à 5 fichiers (image ou PDF) par demande.",
-    attachmentsPrompt: "Ajouter la/les pièce(s) jointe(s) à votre facture (5 maximum).",
+    attachmentsPrompt: "Ajouter la/les pièce(s) jointe(s) à votre facture",
     attachmentsLabel: "Pièces jointes",
     purchasesRegistered: "Les achats enregistrés :",
-    reviewPrompt: "Vérifiez que toutes les données sont correctes avant de confirmer l’envoi.",
     confirmSubmitTitle: "Voulez-vous vraiment soumettre cette facture ?",
     confirmSubmitMessage:
       "Vérifiez que toutes les données sont correctes : vous ne pourrez plus les modifier après l’envoi.",
