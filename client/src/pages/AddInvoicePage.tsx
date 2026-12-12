@@ -439,21 +439,6 @@ export function AddInvoicePage() {
                     </div>
                   ) : null}
                   <label className="block text-sm font-medium text-ink">
-                    {copy.quantity}
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      inputMode="numeric"
-                      value={draft.quantity}
-                      placeholder={copy.quantityPlaceholder}
-                      onChange={(event) => setDraft((current) => ({ ...current, quantity: event.target.value }))}
-                      className={inputClass}
-                      autoFocus
-                      required
-                    />
-                  </label>
-                  <label className="block text-sm font-medium text-ink">
                     {copy.unitLabel}
                     <select
                       value={draft.quantityUnit}
@@ -472,12 +457,31 @@ export function AddInvoicePage() {
                       </option>
                     </select>
                   </label>
+                  <label className="block text-sm font-medium text-ink">
+                    {copy.quantity}
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      value={draft.quantity}
+                      placeholder={copy.quantityPlaceholder}
+                      onChange={(event) => setDraft((current) => ({ ...current, quantity: event.target.value }))}
+                      className={inputClass}
+                      autoFocus
+                      required
+                    />
+                  </label>
                   <button
                     type="button"
                     onClick={addOrUpdateLine}
-                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white hover:bg-[#6C1A1A]"
+                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515]"
                   >
-                    {editingKey ? copy.confirmLine : copy.addProduct}
+                    {editingKey
+                      ? copy.confirmLine
+                      : lines.length === 0
+                        ? copy.continueWizard
+                        : copy.addProduct}
                   </button>
                 </div>
               ) : null}
@@ -566,7 +570,7 @@ export function AddInvoicePage() {
                       type="button"
                       onClick={continueToUpload}
                       disabled={lines.length === 0}
-                      className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-5 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {copy.continueToUpload}
                     </button>
@@ -646,7 +650,7 @@ export function AddInvoicePage() {
                 <button
                   type="button"
                   onClick={continueToReview}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#6C1A1A]"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-5 text-sm font-semibold text-white hover:bg-[#541515]"
                 >
                   {copy.continueToSubmit}
                 </button>
