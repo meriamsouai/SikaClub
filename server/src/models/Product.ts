@@ -10,6 +10,7 @@ const productSchema = new Schema(
     coefficientBps: { type: Number, min: 0, max: 12_000 },
     rollsPerPalette: { type: Number, required: true, min: 1, validate: Number.isInteger },
     jetonsPerRollTenths: { type: Number, min: 1, validate: Number.isInteger },
+    isTurboBonus: { type: Boolean, default: false, required: true },
     active: { type: Boolean, default: true, required: true },
   },
   { timestamps: true },
@@ -29,6 +30,7 @@ export type PublicProduct = {
 
 export type AdminProduct = PublicProduct & {
   jetonsPerRollTenths?: number;
+  isTurboBonus: boolean;
   active: boolean;
 };
 
@@ -51,6 +53,7 @@ export function toAdminProduct(product: ProductDocument): AdminProduct {
   return {
     ...publicProductFields(product),
     jetonsPerRollTenths: product.jetonsPerRollTenths ?? undefined,
+    isTurboBonus: product.isTurboBonus,
     active: product.active,
   };
 }

@@ -8,6 +8,7 @@
     "start": "node dist/index.js",
     "seed": "tsx src/scripts/seed.ts",
     "migrate:roll-points": "tsx src/scripts/migrateRollPoints.ts",
+    "migrate:igolflex": "tsx src/scripts/migrateIgolflex.ts",
     "migrate:reset-legacy-loyalty": "tsx src/scripts/resetLegacyLoyalty.ts",
     "migrate:remove-avoirs": "tsx src/scripts/removeAvoirData.ts",
     "test": "tsx --test src/lib/points.test.ts src/validation/invoice.test.ts"

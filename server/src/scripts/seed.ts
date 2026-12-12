@@ -16,6 +16,7 @@ const defaultProducts = [
     imageUrl: "/images/products/tn-sikashield-P36-PE-01781889_1-1.jpg",
     jetonsPerRollTenths: 8,
     rollsPerPalette: 25,
+    isTurboBonus: false,
   },
   {
     reference: "SIKASHIELD-P34-S",
@@ -24,6 +25,7 @@ const defaultProducts = [
     imageUrl: "/images/products/tn-sikashield-P34-S-01354046_1-1.jpg",
     jetonsPerRollTenths: 10,
     rollsPerPalette: 24,
+    isTurboBonus: false,
   },
   {
     reference: "SIKASHIELD-P34-MG",
@@ -32,6 +34,7 @@ const defaultProducts = [
     imageUrl: "/images/products/tn-sikashield-P34-MG-vert-01189161_1-1.jpg",
     jetonsPerRollTenths: 12,
     rollsPerPalette: 18,
+    isTurboBonus: false,
   },
   {
     reference: "SIKASHIELD-P35-ALU",
@@ -40,6 +43,16 @@ const defaultProducts = [
     imageUrl: "/images/products/tn-sikashield-P35-ALU-1080px-03165280_1-1.jpg",
     jetonsPerRollTenths: 12,
     rollsPerPalette: 24,
+    isTurboBonus: false,
+  },
+  {
+    reference: "SIKA-IGOLFLEX-115-EG",
+    name: "Sika Igolflex-115 EG",
+    unit: "rouleaux",
+    imageUrl: "/images/igolflex.png",
+    jetonsPerRollTenths: 50,
+    rollsPerPalette: 20,
+    isTurboBonus: true,
   },
 ];
 
@@ -188,6 +201,7 @@ async function seed() {
           imageUrl: product.imageUrl,
           jetonsPerRollTenths: product.jetonsPerRollTenths,
           rollsPerPalette: product.rollsPerPalette,
+          isTurboBonus: product.isTurboBonus,
           active: true,
         },
         $unset: { tiers: "", pointsPerUnit: "" },

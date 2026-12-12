@@ -195,6 +195,7 @@ export type PointsSummary = {
 
 export type AdminProduct = PublicProduct & {
   jetonsPerRollTenths?: number;
+  isTurboBonus: boolean;
   active: boolean;
 };
 

@@ -37,6 +37,10 @@ test("invoice order produces the same annual total and each invoice receives its
   assert.equal(calculateYearlyPoints([...p34SRolls, ...p36Rolls]).totalPointsCents, 18_862);
 });
 
+test("Igolflex earns 5 jetons per roll at the configured 20-roll palette size", () => {
+  assert.equal(pointsDeltaCents([], [{ rolls: 20, jetonsPerRollTenths: 50 }]), 10_000);
+});
+
 test("tier boundary multiplier sums match the specification", () => {
   const boundaries = [
     [200, 200],

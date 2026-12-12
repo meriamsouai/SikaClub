@@ -164,6 +164,11 @@ export function AdminProductsPage() {
                   <td className="px-3 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium text-ink">{product.name}</span>
+                      {product.isTurboBonus ? (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                          {messages.addInvoice.turboBonusColumn}
+                        </span>
+                      ) : null}
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         product.active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
                       }`}>

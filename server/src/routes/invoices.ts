@@ -36,6 +36,14 @@ function actorFrom(req: { authUser?: { _id: { toString(): string }; email: strin
   return { id: user._id.toString(), email: user.email, role: user.role };
 }
 
+function quantityToRolls(quantity: number, unit: "rouleaux" | "palettes", rollsPerPalette: number) {
+  const rolls = unit === "palettes" ? quantity * rollsPerPalette : quantity;
+  if (!Number.isSafeInteger(rolls) || rolls < 1) {
+    throw new AppError(400, "La quantité convertie en rouleaux est invalide.", "VALIDATION");
+  }
+  return rolls;
+}
+
 function snapshotPointValues(
   invoice: InvoiceDocument,
   productsById: Map<string, { rollsPerPalette: number; jetonsPerRollTenths?: number | null }>,
@@ -62,12 +70,24 @@ router.get(
   "/products",
   requireAuth,
   asyncHandler(async (_req, res) => {
-    const products = await ProductModel.find({
-      active: true,
-      jetonsPerRollTenths: { $gt: 0 },
-      rollsPerPalette: { $gt: 0 },
-    }).sort({ name: 1 });
-    res.json({ products: products.map(toPublicProduct) });
+    const [products, turboBonusProduct] = await Promise.all([
+      ProductModel.find({
+        active: true,
+        isTurboBonus: { $ne: true },
+        jetonsPerRollTenths: { $gt: 0 },
+        rollsPerPalette: { $gt: 0 },
+      }).sort({ name: 1 }),
+      ProductModel.findOne({
+        active: true,
+        isTurboBonus: true,
+        jetonsPerRollTenths: { $gt: 0 },
+        rollsPerPalette: { $gt: 0 },
+      }),
+    ]);
+    res.json({
+      products: products.map(toPublicProduct),
+      turboBonusProduct: turboBonusProduct ? toPublicProduct(turboBonusProduct) : null,
+    });
   }),
 );
 
@@ -91,27 +111,58 @@ router.post(
     }
 
     const productIds = parsed.data.lines.map((line) => line.productId);
-    const products = await ProductModel.find({
-      _id: { $in: productIds },
-      active: true,
-      jetonsPerRollTenths: { $gt: 0 },
-      rollsPerPalette: { $gt: 0 },
-    });
+    const hasTurboBonus = parsed.data.lines.some((line) => line.igolflexQuantity !== undefined);
+    const [products, turboBonusProduct] = await Promise.all([
+      ProductModel.find({
+        _id: { $in: productIds },
+        active: true,
+        isTurboBonus: { $ne: true },
+        jetonsPerRollTenths: { $gt: 0 },
+        rollsPerPalette: { $gt: 0 },
+      }),
+      hasTurboBonus
+        ? ProductModel.findOne({
+            active: true,
+            isTurboBonus: true,
+            jetonsPerRollTenths: { $gt: 0 },
+            rollsPerPalette: { $gt: 0 },
+          })
+        : Promise.resolve(null),
+    ]);
     if (products.length !== new Set(productIds).size) {
       throw new AppError(400, "Un ou plusieurs produits sont indisponibles ou non configurés.", "PRODUCT_CONFIG");
     }
+    if (hasTurboBonus && !turboBonusProduct) {
+      throw new AppError(400, "Le produit Turbo Bonus n’est pas configuré.", "PRODUCT_CONFIG");
+    }
     const productMap = new Map(products.map((product) => [product._id.toString(), product]));
-    const added = parsed.data.lines.map((line) => {
+    const added = parsed.data.lines.flatMap((line) => {
       const product = productMap.get(line.productId);
       if (!product?.jetonsPerRollTenths) {
         throw new AppError(400, "Configuration de points produit invalide.", "PRODUCT_CONFIG");
       }
-      const rolls =
-        line.quantityUnit === "palettes" ? line.quantity * product.rollsPerPalette : line.quantity;
-      if (!Number.isSafeInteger(rolls) || rolls < 1) {
-        throw new AppError(400, "La quantité convertie en rouleaux est invalide.", "VALIDATION");
+      const inputs = [
+        {
+          rolls: quantityToRolls(line.quantity, line.quantityUnit, product.rollsPerPalette),
+          jetonsPerRollTenths: product.jetonsPerRollTenths,
+        },
+      ];
+      if (line.igolflexQuantity !== undefined) {
+        const bonusProduct = turboBonusProduct;
+        const bonusUnit = line.igolflexQuantityUnit;
+        if (!bonusProduct?.jetonsPerRollTenths || !bonusUnit) {
+          throw new AppError(400, "Configuration de points Igolflex invalide.", "PRODUCT_CONFIG");
+        }
+        inputs.push({
+          rolls: quantityToRolls(
+            line.igolflexQuantity,
+            bonusUnit,
+            bonusProduct.rollsPerPalette,
+          ),
+          jetonsPerRollTenths: bonusProduct.jetonsPerRollTenths,
+        });
       }
-      return { rolls, jetonsPerRollTenths: product.jetonsPerRollTenths };
+      return inputs;
     });
     const year = Number(currentTunisDate().slice(0, 4));
     const approvedInputs = await getYearlyPointInputs(req.authUser!._id, year);
@@ -152,33 +203,65 @@ router.post(
       throw new AppError(400, "Certains champs sont invalides.", "VALIDATION");
     }
     const productIds = parsed.data.lines.map((line) => line.productId);
-    const products = await ProductModel.find({
-      _id: { $in: productIds },
-      active: true,
-      jetonsPerRollTenths: { $gt: 0 },
-      rollsPerPalette: { $gt: 0 },
-    });
+    const hasTurboBonus = parsed.data.lines.some((line) => line.igolflexQuantity !== undefined);
+    const [products, turboBonusProduct] = await Promise.all([
+      ProductModel.find({
+        _id: { $in: productIds },
+        active: true,
+        isTurboBonus: { $ne: true },
+        jetonsPerRollTenths: { $gt: 0 },
+        rollsPerPalette: { $gt: 0 },
+      }),
+      hasTurboBonus
+        ? ProductModel.findOne({
+            active: true,
+            isTurboBonus: true,
+            jetonsPerRollTenths: { $gt: 0 },
+            rollsPerPalette: { $gt: 0 },
+          })
+        : Promise.resolve(null),
+    ]);
     if (products.length !== new Set(productIds).size) {
       throw new AppError(400, "Un ou plusieurs produits sont indisponibles ou non configurés.", "VALIDATION");
     }
+    if (hasTurboBonus && !turboBonusProduct) {
+      throw new AppError(400, "Le produit Turbo Bonus n’est pas configuré.", "PRODUCT_CONFIG");
+    }
 
     const productMap = new Map(products.map((product) => [product._id.toString(), product]));
-    const lines = parsed.data.lines.map((line) => {
+    const lines = parsed.data.lines.flatMap((line) => {
       const product = productMap.get(line.productId)!;
-      const quantityRolls =
-        line.quantityUnit === "palettes" ? line.quantity * product.rollsPerPalette : line.quantity;
-      if (!Number.isSafeInteger(quantityRolls) || quantityRolls < 1) {
-        throw new AppError(400, "La quantité convertie en rouleaux est invalide.", "VALIDATION");
+      const invoiceLines = [
+        {
+          product: product._id,
+          productName: product.name,
+          productReference: product.reference,
+          distributor: line.distributor,
+          quantity: quantityToRolls(line.quantity, line.quantityUnit, product.rollsPerPalette),
+          rollsPerPalette: product.rollsPerPalette,
+          jetonsPerRollTenths: product.jetonsPerRollTenths,
+        },
+      ];
+      if (line.igolflexQuantity !== undefined && turboBonusProduct) {
+        const bonusUnit = line.igolflexQuantityUnit;
+        if (!turboBonusProduct.jetonsPerRollTenths || !bonusUnit) {
+          throw new AppError(400, "Configuration de points Igolflex invalide.", "PRODUCT_CONFIG");
+        }
+        invoiceLines.push({
+          product: turboBonusProduct._id,
+          productName: turboBonusProduct.name,
+          productReference: turboBonusProduct.reference,
+          distributor: line.distributor,
+          quantity: quantityToRolls(
+            line.igolflexQuantity,
+            bonusUnit,
+            turboBonusProduct.rollsPerPalette,
+          ),
+          rollsPerPalette: turboBonusProduct.rollsPerPalette,
+          jetonsPerRollTenths: turboBonusProduct.jetonsPerRollTenths,
+        });
       }
-      return {
-        product: product._id,
-        productName: product.name,
-        productReference: product.reference,
-        distributor: line.distributor,
-        quantity: quantityRolls,
-        rollsPerPalette: product.rollsPerPalette,
-        jetonsPerRollTenths: product.jetonsPerRollTenths,
-      };
+      return invoiceLines;
     });
 
     const distributors = [...new Set(lines.map((line) => line.distributor))];

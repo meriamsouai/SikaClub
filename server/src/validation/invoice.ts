@@ -8,15 +8,33 @@ const distributorSchema = z
     message: "Veuillez choisir un distributeur.",
   });
 
-export const invoiceLineSchema = z.object({
+const productQuantitySchema = z.object({
   productId: z.string().trim().min(1),
-  distributor: distributorSchema,
   quantity: z.coerce.number().int().min(1, "La quantité doit être au moins 1."),
   quantityUnit: z.enum(["rouleaux", "palettes"]),
+  igolflexQuantity: z.coerce.number().int().min(1).optional(),
+  igolflexQuantityUnit: z.enum(["rouleaux", "palettes"]).optional(),
 });
 
+function hasCompleteIgolflexQuantity(line: {
+  igolflexQuantity?: number;
+  igolflexQuantityUnit?: "rouleaux" | "palettes";
+}) {
+  return (line.igolflexQuantity === undefined) === (line.igolflexQuantityUnit === undefined);
+}
+
+const pointsPreviewLineSchema = productQuantitySchema.refine(hasCompleteIgolflexQuantity, {
+  message: "La quantité et l’unité d’Igolflex doivent être renseignées ensemble.",
+});
+
+export const invoiceLineSchema = productQuantitySchema
+  .extend({ distributor: distributorSchema })
+  .refine(hasCompleteIgolflexQuantity, {
+    message: "La quantité et l’unité d’Igolflex doivent être renseignées ensemble.",
+  });
+
 export const pointsPreviewSchema = z.object({
-  lines: z.array(invoiceLineSchema.omit({ distributor: true })).min(1, "Ajoutez au moins un produit."),
+  lines: z.array(pointsPreviewLineSchema).min(1, "Ajoutez au moins un produit."),
 });
 
 export const createInvoiceSchema = z.object({

@@ -352,11 +352,20 @@ export function restoreAd(id: string) {
 }
 
 export function getProducts() {
-  return request<{ products: PublicProduct[] }>("/api/invoices/products");
+  return request<{
+    products: PublicProduct[];
+    turboBonusProduct: PublicProduct | null;
+  }>("/api/invoices/products");
 }
 
 export function previewInvoicePoints(
-  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" }>,
+  lines: Array<{
+    productId: string;
+    quantity: number;
+    quantityUnit: "rouleaux" | "palettes";
+    igolflexQuantity?: number;
+    igolflexQuantityUnit?: "rouleaux" | "palettes";
+  }>,
 ) {
   return request<
     | { canEstimate: true; estimatedPoints: number }

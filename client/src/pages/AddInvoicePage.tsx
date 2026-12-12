@@ -15,9 +15,13 @@ type InvoiceLineDraft = {
   distributor: string;
   quantity: string;
   quantityUnit: "rouleaux" | "palettes";
+  igolflexIncluded: boolean;
+  igolflexQuantity: string;
+  igolflexQuantityUnit: "rouleaux" | "palettes";
 };
 
-type LineWizardStep = "product" | "distributor" | "quantity";
+type LineWizardStep = "product" | "distributor" | "quantity" | "turboBonus";
+type IgolflexChoice = "ask" | "yes";
 type PageStep = 1 | 2;
 
 const MAX_INVOICE_FILES = 5;
@@ -28,6 +32,9 @@ function emptyLineDraft(): Omit<InvoiceLineDraft, "key"> {
     distributor: "",
     quantity: "",
     quantityUnit: "rouleaux",
+    igolflexIncluded: false,
+    igolflexQuantity: "",
+    igolflexQuantityUnit: "rouleaux",
   };
 }
 
@@ -110,9 +117,11 @@ export function AddInvoicePage() {
   const { locale, messages } = useLanguage();
   const copy = messages.addInvoice;
   const [products, setProducts] = useState<PublicProduct[]>([]);
+  const [turboBonusProduct, setTurboBonusProduct] = useState<PublicProduct | null>(null);
   const [lines, setLines] = useState<InvoiceLineDraft[]>([]);
   const [draft, setDraft] = useState(emptyLineDraft);
   const [wizardStep, setWizardStep] = useState<LineWizardStep>("product");
+  const [igolflexChoice, setIgolflexChoice] = useState<IgolflexChoice>("ask");
   const [wizardOpen, setWizardOpen] = useState(true);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [pageStep, setPageStep] = useState<PageStep>(1);
@@ -134,7 +143,10 @@ export function AddInvoicePage() {
     let active = true;
     getProducts()
       .then((result) => {
-        if (active) setProducts(result.products);
+        if (active) {
+          setProducts(result.products);
+          setTurboBonusProduct(result.turboBonusProduct);
+        }
       })
       .catch((err) => {
         if (active) {
@@ -163,10 +175,23 @@ export function AddInvoicePage() {
     setPreviewError(null);
     setPreviewLoading(true);
     previewInvoicePoints(
-      lines.map(({ productId, quantity, quantityUnit }) => ({
+      lines.map(({
+        productId,
+        quantity,
+        quantityUnit,
+        igolflexIncluded,
+        igolflexQuantity,
+        igolflexQuantityUnit,
+      }) => ({
         productId,
         quantity: Number(quantity),
         quantityUnit,
+        ...(igolflexIncluded
+          ? {
+              igolflexQuantity: Number(igolflexQuantity),
+              igolflexQuantityUnit,
+            }
+          : {}),
       })),
     )
       .then((result) => {
@@ -201,7 +226,9 @@ export function AddInvoicePage() {
       ? copy.pickProduct
       : wizardStep === "distributor"
         ? copy.pickDistributor
-        : copy.pickQuantity;
+        : wizardStep === "quantity"
+          ? copy.pickQuantity
+          : copy.igolflexTitle;
   const lineEntryOpen = wizardOpen || lines.length === 0;
   const pageSteps = [
     { number: 1, label: copy.step1 },
@@ -219,6 +246,7 @@ export function AddInvoicePage() {
     clearNotice();
     setDraft(emptyLineDraft());
     setWizardStep("product");
+    setIgolflexChoice("ask");
     setEditingKey(null);
     setWizardOpen(true);
   }
@@ -230,7 +258,11 @@ export function AddInvoicePage() {
       distributor: line.distributor,
       quantity: line.quantity,
       quantityUnit: line.quantityUnit,
+      igolflexIncluded: line.igolflexIncluded,
+      igolflexQuantity: line.igolflexQuantity,
+      igolflexQuantityUnit: line.igolflexQuantityUnit,
     });
+    setIgolflexChoice("ask");
     setEditingKey(line.key);
     setWizardStep("product");
     setWizardOpen(true);
@@ -239,6 +271,7 @@ export function AddInvoicePage() {
   function cancelLine() {
     setDraft(emptyLineDraft());
     setWizardStep("product");
+    setIgolflexChoice("ask");
     setEditingKey(null);
     setWizardOpen(false);
     setError(null);
@@ -246,7 +279,10 @@ export function AddInvoicePage() {
 
   function goBackInWizard() {
     setError(null);
-    if (wizardStep === "quantity") {
+    if (wizardStep === "turboBonus") {
+      setWizardStep("quantity");
+      setIgolflexChoice("ask");
+    } else if (wizardStep === "quantity") {
       setWizardStep("distributor");
     } else if (wizardStep === "distributor") {
       setWizardStep("product");
@@ -267,7 +303,7 @@ export function AddInvoicePage() {
     setError(null);
   }
 
-  function addOrUpdateLine() {
+  function continueFromQuantity() {
     const quantity = Number(draft.quantity);
     if (
       !draft.productId ||
@@ -278,10 +314,46 @@ export function AddInvoicePage() {
       setError(copy.needProduct);
       return;
     }
+    if (!turboBonusProduct) {
+      finalizeLine(false);
+      return;
+    }
+    setIgolflexChoice("ask");
+    setWizardStep("turboBonus");
+    setError(null);
+  }
+
+  function chooseIgolflexYes() {
+    setIgolflexChoice("yes");
+    setDraft((current) => ({ ...current, igolflexIncluded: true }));
+    setError(null);
+  }
+
+  function finalizeLine(igolflexIncluded: boolean) {
+    const quantity = Number(draft.quantity);
+    const igolflexQuantity = Number(draft.igolflexQuantity);
+    if (
+      !draft.productId ||
+      !draft.distributor ||
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1
+    ) {
+      setError(copy.needProduct);
+      return;
+    }
+    if (
+      igolflexIncluded &&
+      (!Number.isSafeInteger(igolflexQuantity) || igolflexQuantity < 1)
+    ) {
+      setError(copy.igolflexQuantityLabel);
+      return;
+    }
     const nextLine: InvoiceLineDraft = {
       ...draft,
       key: editingKey ?? crypto.randomUUID(),
       quantity: String(quantity),
+      igolflexIncluded,
+      igolflexQuantity: igolflexIncluded ? String(igolflexQuantity) : "",
     };
     setLines((current) =>
       editingKey
@@ -290,6 +362,7 @@ export function AddInvoicePage() {
     );
     setDraft(emptyLineDraft());
     setWizardStep("product");
+    setIgolflexChoice("ask");
     setEditingKey(null);
     setWizardOpen(false);
     setError(null);
@@ -326,7 +399,11 @@ export function AddInvoicePage() {
   function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pageStep === 1 && lineEntryOpen && wizardStep === "quantity") {
-      addOrUpdateLine();
+      continueFromQuantity();
+      return;
+    }
+    if (pageStep === 1 && lineEntryOpen && wizardStep === "turboBonus" && igolflexChoice === "yes") {
+      finalizeLine(true);
       return;
     }
     if (pageStep === 2) {
@@ -353,6 +430,12 @@ export function AddInvoicePage() {
           distributor: line.distributor,
           quantity: Number(line.quantity),
           quantityUnit: line.quantityUnit,
+          ...(line.igolflexIncluded
+            ? {
+                igolflexQuantity: Number(line.igolflexQuantity),
+                igolflexQuantityUnit: line.igolflexQuantityUnit,
+              }
+            : {}),
         })),
       ),
     );
@@ -544,7 +627,7 @@ export function AddInvoicePage() {
                       onKeyDown={(event) => {
                         if (event.key === "Enter") {
                           event.preventDefault();
-                          addOrUpdateLine();
+                          continueFromQuantity();
                         }
                       }}
                       className={`${inputClass} font-normal text-ink`}
@@ -554,11 +637,113 @@ export function AddInvoicePage() {
                   </label>
                   <button
                     type="button"
-                    onClick={addOrUpdateLine}
+                    onClick={continueFromQuantity}
                     className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515]"
                   >
-                    {copy.savePurchase}
+                    {copy.continueWizard}
                   </button>
+                </div>
+              ) : null}
+
+              {lineEntryOpen && wizardStep === "turboBonus" ? (
+                <div className="mx-auto max-w-2xl space-y-4">
+                  {igolflexChoice === "ask" ? (
+                    <div className="flex flex-col gap-4 rounded-xl border border-line bg-canvas/40 p-4 sm:flex-row sm:items-center sm:gap-5">
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <p className="text-sm leading-6 text-ink">
+                          {copy.igolflexQuestionLead.split("{product}")[0]}
+                          <strong className="font-bold text-ink">{copy.igolflexProductName}</strong>
+                          {copy.igolflexQuestionLead.split("{product}")[1] ?? ""}
+                        </p>
+                        <p className="text-sm leading-6 text-muted">{copy.igolflexPromptDescription}</p>
+                        <div className="flex flex-wrap gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={chooseIgolflexYes}
+                            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515] sm:flex-none sm:min-w-[7rem]"
+                          >
+                            {copy.igolflexYes}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => finalizeLine(false)}
+                            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-canvas sm:flex-none sm:min-w-[7rem]"
+                          >
+                            {copy.igolflexNo}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mx-auto h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-white p-2 sm:mx-0 sm:h-32 sm:w-32">
+                        <img
+                          src="/images/igolflex.png"
+                          alt={copy.igolflexProductName}
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mx-auto max-w-md space-y-4">
+                      <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas/40 p-3">
+                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-white p-1">
+                          <img
+                            src="/images/igolflex.png"
+                            alt={copy.igolflexProductName}
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        <p className="text-sm font-semibold text-ink">{copy.igolflexProductName}</p>
+                      </div>
+                      <label className="block text-sm font-medium text-ink">
+                        <span className="font-medium text-[#6C1A1A]">{copy.unitLabel}</span>
+                        <select
+                          value={draft.igolflexQuantityUnit}
+                          onChange={(event) =>
+                            setDraft((current) => ({
+                              ...current,
+                              igolflexQuantityUnit: event.target.value as InvoiceLineDraft["igolflexQuantityUnit"],
+                            }))
+                          }
+                          className={`${inputClass} font-normal text-ink`}
+                        >
+                          <option value="rouleaux">{copy.quantityRolls}</option>
+                          <option value="palettes">
+                            {copy.quantityPalettes} ({turboBonusProduct?.rollsPerPalette ?? 20}{" "}
+                            {copy.quantityRolls.toLowerCase()})
+                          </option>
+                        </select>
+                      </label>
+                      <label className="block text-sm font-medium text-ink">
+                        <span className="font-medium text-[#6C1A1A]">{copy.igolflexQuantityLabel}</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          inputMode="numeric"
+                          value={draft.igolflexQuantity}
+                          placeholder={copy.igolflexQuantityPlaceholder}
+                          onChange={(event) =>
+                            setDraft((current) => ({ ...current, igolflexQuantity: event.target.value }))
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              finalizeLine(true);
+                            }
+                          }}
+                          className={`${inputClass} font-normal text-ink`}
+                          autoFocus
+                          required
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => finalizeLine(true)}
+                        className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515]"
+                      >
+                        {copy.igolflexConfirm}
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : null}
 
@@ -594,6 +779,11 @@ export function AddInvoicePage() {
                     lines.map((line) => {
                       const product = products.find((item) => item.id === line.productId);
                       const rolls = Number(line.quantity) * (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
+                      const igolflexRolls =
+                        Number(line.igolflexQuantity) *
+                        (line.igolflexQuantityUnit === "palettes"
+                          ? (turboBonusProduct?.rollsPerPalette ?? 0)
+                          : 1);
                       return (
                         <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
@@ -608,6 +798,15 @@ export function AddInvoicePage() {
                                 ? ` (${rolls} ${copy.quantityRolls.toLowerCase()})`
                                 : ""}
                             </p>
+                            {line.igolflexIncluded ? (
+                              <p className="mt-1 text-xs font-medium text-[#6C1A1A]">
+                                {copy.igolflexBonus}: {line.igolflexQuantity}{" "}
+                                {line.igolflexQuantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
+                                {line.igolflexQuantityUnit === "palettes"
+                                  ? ` (${igolflexRolls} ${copy.quantityRolls.toLowerCase()})`
+                                  : ""}
+                              </p>
+                            ) : null}
                           </div>
                           <div className="flex shrink-0 items-start gap-1">
                             <button
@@ -677,6 +876,11 @@ export function AddInvoicePage() {
                   const rolls =
                     Number(line.quantity) *
                     (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
+                  const igolflexRolls =
+                    Number(line.igolflexQuantity) *
+                    (line.igolflexQuantityUnit === "palettes"
+                      ? (turboBonusProduct?.rollsPerPalette ?? 0)
+                      : 1);
                   return (
                     <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
                       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
@@ -691,6 +895,15 @@ export function AddInvoicePage() {
                             ? ` (${rolls} ${copy.quantityRolls.toLowerCase()})`
                             : ""}
                         </p>
+                        {line.igolflexIncluded ? (
+                          <p className="mt-1 text-xs font-medium text-[#6C1A1A]">
+                            {copy.igolflexBonus}: {line.igolflexQuantity}{" "}
+                            {line.igolflexQuantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
+                            {line.igolflexQuantityUnit === "palettes"
+                              ? ` (${igolflexRolls} ${copy.quantityRolls.toLowerCase()})`
+                              : ""}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                   );

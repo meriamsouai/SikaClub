@@ -28,3 +28,39 @@ test("points preview accepts product quantities without an invoice distributor",
     true,
   );
 });
+
+test("invoice and points preview accept an Igolflex quantity with its unit", () => {
+  const line = {
+    productId: "product-id",
+    quantity: 1,
+    quantityUnit: "rouleaux",
+    igolflexQuantity: 2,
+    igolflexQuantityUnit: "palettes",
+  };
+  assert.equal(
+    pointsPreviewSchema.safeParse({ lines: [line] }).success,
+    true,
+  );
+  assert.equal(
+    createInvoiceSchema.safeParse({
+      lines: JSON.stringify([{ ...line, distributor: DISTRIBUTORS[0] }]),
+    }).success,
+    true,
+  );
+});
+
+test("invoice and points preview reject an Igolflex quantity without its unit", () => {
+  const line = {
+    productId: "product-id",
+    quantity: 1,
+    quantityUnit: "rouleaux",
+    igolflexQuantity: 2,
+  };
+  assert.equal(pointsPreviewSchema.safeParse({ lines: [line] }).success, false);
+  assert.equal(
+    createInvoiceSchema.safeParse({
+      lines: JSON.stringify([{ ...line, distributor: DISTRIBUTORS[0] }]),
+    }).success,
+    false,
+  );
+});
