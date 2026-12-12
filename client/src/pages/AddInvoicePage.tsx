@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Alert } from "../components/Alert";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useLanguage } from "../context/LanguageContext";
 import { ApiError, getProducts, submitInvoice } from "../lib/api";
 import { translateError } from "../i18n/translations";
@@ -106,6 +107,8 @@ export function AddInvoicePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [lineToRemove, setLineToRemove] = useState<InvoiceLineDraft | null>(null);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -269,8 +272,20 @@ export function AddInvoicePage() {
     setPageStep(3);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pageStep === 1 && lineEntryOpen && wizardStep === "quantity") {
+      addOrUpdateLine();
+      return;
+    }
+    if (pageStep === 2) {
+      continueToReview();
+      return;
+    }
+    if (pageStep === 3) setConfirmSubmitOpen(true);
+  }
+
+  async function submitInvoiceAfterConfirmation() {
     clearNotice();
     if (!invoiceDate || lines.length === 0 || files.length === 0) {
       setError(!invoiceDate ? copy.needInvoiceDate : files.length === 0 ? copy.needFile : copy.needProduct);
@@ -358,15 +373,23 @@ export function AddInvoicePage() {
 
       {error ? <Alert>{error}</Alert> : null}
       {success ? (
-        <Alert tone="info">
-          {copy.submitSuccess}{" "}
-          <Link to="/historique" className="font-semibold underline">
-            {copy.trackRequest}
-          </Link>
-        </Alert>
+        <div className="flex items-start gap-4 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-5 text-emerald-900 shadow-sm sm:px-6">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <p className="pt-1 text-base font-semibold leading-6 sm:text-lg">
+            {copy.submitSuccess}{" "}
+            <Link to="/historique" className="font-bold underline underline-offset-2">
+              {copy.trackRequest}
+            </Link>
+            .
+          </p>
+        </div>
       ) : null}
 
-      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
+      <form onSubmit={handleFormSubmit} className="space-y-5">
         {pageStep === 1 ? (
           <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
             <div className="border-b border-line bg-canvas/80 px-5 py-4">
@@ -439,7 +462,7 @@ export function AddInvoicePage() {
                     </div>
                   ) : null}
                   <label className="block text-sm font-medium text-ink">
-                    <span className="text-[#6C1A1A]">{copy.unitLabel}</span>
+                    <span className="font-bold text-sika-red">{copy.unitLabel}</span>
                     <select
                       value={draft.quantityUnit}
                       onChange={(event) =>
@@ -448,7 +471,7 @@ export function AddInvoicePage() {
                           quantityUnit: event.target.value as InvoiceLineDraft["quantityUnit"],
                         }))
                       }
-                      className={inputClass}
+                      className={`${inputClass} font-normal text-ink`}
                     >
                       <option value="rouleaux">{copy.quantityRolls}</option>
                       <option value="palettes">
@@ -458,7 +481,7 @@ export function AddInvoicePage() {
                     </select>
                   </label>
                   <label className="block text-sm font-medium text-ink">
-                    <span className="text-[#6C1A1A]">{copy.quantity}</span>
+                    <span className="font-bold text-sika-red">{copy.quantity}</span>
                     <input
                       type="number"
                       min="1"
@@ -467,7 +490,13 @@ export function AddInvoicePage() {
                       value={draft.quantity}
                       placeholder={copy.quantityPlaceholder}
                       onChange={(event) => setDraft((current) => ({ ...current, quantity: event.target.value }))}
-                      className={inputClass}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          addOrUpdateLine();
+                        }
+                      }}
+                      className={`${inputClass} font-normal text-ink`}
                       autoFocus
                       required
                     />
@@ -477,11 +506,7 @@ export function AddInvoicePage() {
                     onClick={addOrUpdateLine}
                     className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515]"
                   >
-                    {editingKey
-                      ? copy.confirmLine
-                      : lines.length === 0
-                        ? copy.continueWizard
-                        : copy.addProduct}
+                    {copy.savePurchase}
                   </button>
                 </div>
               ) : null}
@@ -495,6 +520,14 @@ export function AddInvoicePage() {
                       className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
                     >
                       {copy.back}
+                    </button>
+                  ) : lines.length > 0 && !editingKey ? (
+                    <button
+                      type="button"
+                      onClick={cancelLine}
+                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                    >
+                      {copy.cancel}
                     </button>
                   ) : null}
                   {editingKey ? (
@@ -548,7 +581,7 @@ export function AddInvoicePage() {
                               type="button"
                               title={copy.removeLine}
                               aria-label={copy.removeLine}
-                              onClick={() => removeLine(line.key)}
+                              onClick={() => setLineToRemove(line)}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-[#6C1A1A] hover:border-[#6C1A1A] hover:bg-[#6C1A1A]/5"
                             >
                               <span aria-hidden="true">×</span>
@@ -591,8 +624,8 @@ export function AddInvoicePage() {
               </div>
             </div>
             <div className="space-y-5 p-5">
-              <label className="block max-w-xs text-sm font-medium text-ink">
-                {copy.invoiceDate}
+              <label className="block max-w-sm text-sm font-medium text-ink">
+                <span className="font-semibold text-sika-red">{copy.invoiceDatePrompt}</span>
                 <input
                   type="date"
                   value={invoiceDate}
@@ -602,6 +635,7 @@ export function AddInvoicePage() {
                   required
                 />
               </label>
+              <p className="text-sm font-medium text-ink">{copy.attachmentsPrompt}</p>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -614,13 +648,11 @@ export function AddInvoicePage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={files.length >= MAX_INVOICE_FILES}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {files.length ? copy.addMoreFiles : copy.chooseFile}
               </button>
-              {files.length === 0 ? (
-                <p className="text-sm text-muted">{copy.needFile}</p>
-              ) : (
+              {files.length > 0 ? (
                 <ul className="space-y-2">
                   {files.map((file, index) => (
                     <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
@@ -635,7 +667,7 @@ export function AddInvoicePage() {
                     </li>
                   ))}
                 </ul>
-              )}
+              ) : null}
               <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
                   type="button"
@@ -671,31 +703,48 @@ export function AddInvoicePage() {
               </div>
             </div>
             <div className="space-y-5 p-5">
-              <p className="text-sm text-muted">
-                {copy.invoiceDate}: <span className="font-semibold text-ink">{invoiceDate}</span>
+              <p className="text-sm font-semibold text-sika-red">{copy.reviewPrompt}</p>
+              <p className="text-sm text-[#6C1A1A]">
+                <span className="font-bold">{copy.invoiceDate}:</span>{" "}
+                <span className="font-semibold text-ink">{invoiceDate}</span>
               </p>
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {lines.map((line) => {
                   const product = products.find((item) => item.id === line.productId);
+                  const rolls =
+                    Number(line.quantity) *
+                    (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
                   return (
-                    <div key={line.key} className="flex items-center gap-3 rounded-lg border border-line px-3 py-3">
-                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded border border-line bg-white">
+                    <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
+                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
                         {product ? <ProductThumbnail product={product} /> : null}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">{product?.name}</p>
-                        <p className="truncate text-xs text-muted">{line.distributor}</p>
+                        <p className="text-sm font-semibold leading-5 text-ink">{product?.name}</p>
+                        <p className="mt-0.5 text-xs text-muted">{line.distributor}</p>
+                        <p className="mt-1 text-xs text-ink">
+                          {line.quantity} {line.quantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
+                          {line.quantityUnit === "palettes" && product
+                            ? ` (${rolls} ${copy.quantityRolls.toLowerCase()})`
+                            : ""}
+                        </p>
                       </div>
-                      <p className="shrink-0 text-right text-sm tabular-nums text-ink">
-                        {line.quantity} {line.quantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
-                      </p>
                     </div>
                   );
                 })}
               </div>
-              <p className="text-sm text-muted">
-                {files.length} {files.length === 1 ? copy.selectedFile : copy.selectedFiles}
-              </p>
+              <div>
+                <p className="text-sm font-semibold text-[#6C1A1A]">
+                  {copy.attachmentsLabel}: {files.length}
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {files.map((file, index) => (
+                    <li key={`${file.name}-${file.lastModified}-${index}`} className="break-all text-sm text-ink">
+                      {file.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
                   type="button"
@@ -710,7 +759,7 @@ export function AddInvoicePage() {
                 <button
                   type="submit"
                   disabled={submitting || loading}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-6 text-sm font-semibold text-white hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-6 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}
                 </button>
@@ -719,6 +768,32 @@ export function AddInvoicePage() {
           </section>
         ) : null}
       </form>
+      <ConfirmDialog
+        open={lineToRemove !== null}
+        title={copy.removeLine}
+        message={copy.removeLineConfirm}
+        confirmLabel={copy.removeLineConfirmYes}
+        cancelLabel={copy.removeLineConfirmNo}
+        tone="danger"
+        onCancel={() => setLineToRemove(null)}
+        onConfirm={() => {
+          if (lineToRemove) removeLine(lineToRemove.key);
+          setLineToRemove(null);
+        }}
+      />
+      <ConfirmDialog
+        open={confirmSubmitOpen}
+        title={copy.confirmSubmitTitle}
+        message={copy.confirmSubmitMessage}
+        confirmLabel={copy.confirmSubmitLabel}
+        cancelLabel={copy.removeLineConfirmNo}
+        busy={submitting}
+        onCancel={() => setConfirmSubmitOpen(false)}
+        onConfirm={() => {
+          setConfirmSubmitOpen(false);
+          void submitInvoiceAfterConfirmation();
+        }}
+      />
     </div>
   );
 }
