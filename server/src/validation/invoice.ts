@@ -12,10 +12,11 @@ export const invoiceLineSchema = z.object({
   productId: z.string().trim().min(1),
   distributor: distributorSchema,
   quantity: z.coerce.number().int().min(1, "La quantité doit être au moins 1."),
-  igolflexSeaux: z.coerce.number().int().min(0).optional().default(0),
+  quantityUnit: z.enum(["rouleaux", "palettes"]),
 });
 
 export const createInvoiceSchema = z.object({
+  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   lines: z
     .string()
     .transform((value, ctx) => {

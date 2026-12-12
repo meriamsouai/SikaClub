@@ -1,8 +1,15 @@
+import mongoose from "mongoose";
 import { Router } from "express";
 import { asyncHandler } from "../lib/asyncHandler";
 import { recordAdminAction } from "../lib/audit";
 import { sendGiftRedeemedEmail, sendGiftRedemptionAdminEmail } from "../lib/mail";
-import { recordRedemptionDebit, recordRedemptionRefund } from "../lib/pointsLedger";
+import {
+  recordRedemptionDebit,
+  recordRedemptionRefund,
+  currentPointsBalance,
+  redeemFromLots,
+  restoreRedemptionLots,
+} from "../lib/pointsLedger";
 import { nextSequentialReference } from "../models/Counter";
 import { GiftModel, toPublicGift } from "../models/Gift";
 import {
@@ -12,6 +19,7 @@ import {
   type RedemptionStatus,
 } from "../models/GiftRedemption";
 import { UserModel } from "../models/User";
+import { PointFollowUpCaseModel } from "../models/PointFollowUpCase";
 import { requireAuth } from "../middleware/auth";
 import { requireAdmin } from "../middleware/requireAdmin";
 import { AppError } from "../middleware/errorHandler";
@@ -57,34 +65,70 @@ router.post(
       throw new AppError(404, "Cadeau introuvable.", "NOT_FOUND");
     }
 
-    const user = await UserModel.findById(req.authUser!._id);
-    if (!user) {
-      throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
-    }
-    if (user.totalPoints < gift.pointsRequired) {
-      throw new AppError(400, "Points insuffisants pour ce cadeau.", "INSUFFICIENT_POINTS");
-    }
-
     const reference = await nextSequentialReference("CAD");
-    const redemption = await GiftRedemptionModel.create({
-      user: user._id,
-      gift: gift._id,
-      giftName: gift.name,
-      giftValueTnd: gift.valueTnd,
-      pointsSpent: gift.pointsRequired,
-      reference,
-      status: "en_cours",
-    });
+    const session = await mongoose.startSession();
+    let redemptionId = "";
+    let allocatedToLots: Array<{ lot: mongoose.Types.ObjectId; pointsCents: number }> = [];
+    try {
+      await session.withTransaction(async () => {
+        const user = await UserModel.findById(req.authUser!._id).session(session);
+        if (!user) throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
+        const openFollowUp = await PointFollowUpCaseModel.exists({
+          user: user._id,
+          status: "open",
+        }).session(session);
+        if (openFollowUp) {
+          throw new AppError(
+            403,
+            "Les échanges sont temporairement indisponibles. Veuillez contacter SIKA.",
+            "REDEMPTION_REVIEW_PENDING",
+          );
+        }
+        const currentGift = await GiftModel.findOne({ _id: gift._id, active: true }).session(session);
+        if (!currentGift) throw new AppError(404, "Cadeau introuvable.", "NOT_FOUND");
+        const pointsCents = currentGift.pointsRequired * 100;
+        const balance = await currentPointsBalance(user._id, session);
+        if (balance * 100 < pointsCents) {
+          throw new AppError(400, "Points insuffisants pour ce cadeau.", "INSUFFICIENT_POINTS");
+        }
+        allocatedToLots = await redeemFromLots({
+          userId: user._id,
+          pointsCents,
+          session,
+        });
+        const [redemption] = await GiftRedemptionModel.create(
+          [
+            {
+              user: user._id,
+              gift: currentGift._id,
+              giftName: currentGift.name,
+              giftValueTnd: currentGift.valueTnd,
+              pointsSpent: currentGift.pointsRequired,
+              lotAllocations: allocatedToLots,
+              reference,
+              status: "en_cours",
+            },
+          ],
+          { session },
+        );
+        redemptionId = redemption._id.toString();
+        await recordRedemptionDebit({
+          userId: user._id,
+          giftRedemptionId: redemption._id,
+          pointsCents,
+          label: `${reference} — ${currentGift.name}`,
+          session,
+        });
+      });
+    } finally {
+      await session.endSession();
+    }
 
-    user.totalPoints -= gift.pointsRequired;
-    await user.save();
-
-    await recordRedemptionDebit({
-      userId: user._id,
-      giftRedemptionId: redemption._id.toString(),
-      points: gift.pointsRequired,
-      label: `${reference} — ${gift.name}`,
-    });
+    const [redemption, user] = await Promise.all([
+      GiftRedemptionModel.findById(redemptionId),
+      UserModel.findById(req.authUser!._id),
+    ]);
+    if (!redemption || !user) throw new AppError(404, "Échange ou compte introuvable.", "NOT_FOUND");
 
     try {
       const admins = await UserModel.find({ role: { $in: ["admin", "super_admin"] } }).select("email");
@@ -94,7 +138,7 @@ router.post(
           firstName: user.firstName,
           giftName: gift.name,
           reference,
-          pointsSpent: gift.pointsRequired,
+          pointsSpent: redemption.pointsSpent,
         }),
         sendGiftRedemptionAdminEmail({
           to: admins.map((admin) => admin.email),
@@ -102,7 +146,7 @@ router.post(
           surname: user.surname,
           giftName: gift.name,
           reference,
-          pointsSpent: gift.pointsRequired,
+          pointsSpent: redemption.pointsSpent,
         }),
       ]);
     } catch (err) {
@@ -169,16 +213,36 @@ router.patch(
       if (!user) {
         throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
       }
-      redemption.status = "cancelled";
-      await redemption.save();
-      user.totalPoints += redemption.pointsSpent;
-      await user.save();
-      await recordRedemptionRefund({
-        userId: user._id,
-        giftRedemptionId: redemption._id.toString(),
-        points: redemption.pointsSpent,
-        label: `Remboursement ${redemption.reference} — ${redemption.giftName}`,
-      });
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          const current = await GiftRedemptionModel.findOne({
+            _id: redemption._id,
+            status: "en_cours",
+          }).session(session);
+          if (!current) throw new AppError(400, "Seul un échange en cours peut être annulé.", "VALIDATION");
+          const currentUser = await UserModel.findById(current.user).session(session);
+          if (!currentUser) throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
+          current.status = "cancelled";
+          await current.save({ session });
+          await restoreRedemptionLots({
+            userId: current.user,
+            allocations: current.lotAllocations,
+            session,
+          });
+          await recordRedemptionRefund({
+            userId: current.user,
+            giftRedemptionId: current._id,
+            pointsCents: Math.round(current.pointsSpent * 100),
+            label: `Remboursement ${current.reference} — ${current.giftName}`,
+            session,
+          });
+        });
+      } finally {
+        await session.endSession();
+      }
+      const updatedRedemption = await GiftRedemptionModel.findById(redemption._id);
+      if (!updatedRedemption) throw new AppError(404, "Échange introuvable.", "NOT_FOUND");
       await recordAdminAction({
         actor: actorFrom(req),
         action: "redemption.cancel",
@@ -187,7 +251,7 @@ router.patch(
         summary: `Échange annulé : ${redemption.reference}`,
       });
       res.json({
-        redemption: toPublicGiftRedemption(redemption, user),
+        redemption: toPublicGiftRedemption(updatedRedemption, user),
         message: "Échange annulé. Les points ont été remboursés.",
       });
       return;
@@ -197,8 +261,12 @@ router.patch(
       if (redemption.status !== "en_cours") {
         throw new AppError(400, "Seul un échange en cours peut être marqué comme remis.", "VALIDATION");
       }
-      redemption.status = "claimed";
-      await redemption.save();
+      const updatedRedemption = await GiftRedemptionModel.findOneAndUpdate(
+        { _id: redemption._id, status: "en_cours" },
+        { $set: { status: "claimed" } },
+        { new: true },
+      );
+      if (!updatedRedemption) throw new AppError(400, "Seul un échange en cours peut être marqué comme remis.", "VALIDATION");
       const user = await UserModel.findById(redemption.user);
       await recordAdminAction({
         actor: actorFrom(req),
@@ -208,7 +276,7 @@ router.patch(
         summary: `Cadeau remis : ${redemption.reference}`,
       });
       res.json({
-        redemption: toPublicGiftRedemption(redemption, user),
+        redemption: toPublicGiftRedemption(updatedRedemption, user),
         message: "Cadeau marqué comme remis.",
       });
       return;

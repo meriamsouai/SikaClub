@@ -6,6 +6,7 @@ import { localeLabels, locales, type Locale } from "../i18n/translations";
 import { AdsRail } from "./AdsRail";
 import { AuthFooter } from "./AuthFooter";
 import { formatPoints } from "../lib/format";
+import { getMyPoints } from "../lib/api";
 
 function topNavClass(active: boolean) {
   return `text-sm font-bold uppercase tracking-wide transition-colors sm:text-base ${
@@ -27,7 +28,20 @@ export function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [pointsBalance, setPointsBalance] = useState(user?.totalPoints ?? 0);
   const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMyPoints()
+      .then(({ summary }) => {
+        if (active) setPointsBalance(summary.balance);
+      })
+      .catch((error) => console.error("Failed to load partner jeton balance:", error));
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     setAccountOpen(false);
@@ -96,7 +110,7 @@ export function AppShell() {
               <p className="text-xs font-bold leading-4 text-ink sm:text-sm">{messages.dashboard.points}</p>
               <div className="mt-0.5 flex items-center gap-1.5">
                 <p className="text-2xl font-bold tabular-nums leading-none text-sika-red sm:text-3xl">
-                  {formatPoints(user?.totalPoints ?? 0, locale)}
+                  {formatPoints(pointsBalance, locale)}
                 </p>
                 <img src="/images/currency.png" alt="" className="h-6 w-6 object-contain sm:h-7 sm:w-7" />
               </div>

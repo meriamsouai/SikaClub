@@ -4,9 +4,7 @@ import mongoose from "mongoose";
 import { connectDb } from "../config/db";
 import { env } from "../config/env";
 import { hashPassword } from "../lib/password";
-import { ensureWelcomeBonus, recordInvoicePoints } from "../lib/pointsLedger";
 import { GiftModel } from "../models/Gift";
-import { InvoiceModel } from "../models/Invoice";
 import { ProductModel } from "../models/Product";
 import { UserModel } from "../models/User";
 
@@ -16,44 +14,36 @@ const defaultProducts = [
     name: "SikaShield® P36 PG",
     unit: "rouleaux",
     imageUrl: "/images/products/tn-sikashield-P36-PE-01781889_1-1.jpg",
-    tiers: [
-      { minQty: 250, maxQty: 500, points: 2 },
-      { minQty: 501, maxQty: 1000, points: 5 },
-      { minQty: 1001, maxQty: null, points: 12 },
-    ],
+    indicativePriceCents: 11800,
+    coefficientBps: 10000,
+    rollsPerPalette: 25,
   },
   {
     reference: "SIKASHIELD-P34-S",
     name: "SikaShield® P34 S",
     unit: "rouleaux",
     imageUrl: "/images/products/tn-sikashield-P34-S-01354046_1-1.jpg",
-    tiers: [
-      { minQty: 240, maxQty: 480, points: 2 },
-      { minQty: 481, maxQty: 960, points: 6 },
-      { minQty: 961, maxQty: null, points: 13 },
-    ],
+    indicativePriceCents: 12000,
+    coefficientBps: 12000,
+    rollsPerPalette: 24,
   },
   {
     reference: "SIKASHIELD-P34-MG",
     name: "SikaShield® P34 MG",
     unit: "rouleaux",
     imageUrl: "/images/products/tn-sikashield-P34-MG-vert-01189161_1-1.jpg",
-    tiers: [
-      { minQty: 180, maxQty: 360, points: 3 },
-      { minQty: 361, maxQty: 720, points: 6 },
-      { minQty: 721, maxQty: null, points: 14 },
-    ],
+    indicativePriceCents: 14900,
+    coefficientBps: 11500,
+    rollsPerPalette: 18,
   },
   {
     reference: "SIKASHIELD-P35-ALU",
     name: "SikaShield® P35 ALU",
     unit: "rouleaux",
     imageUrl: "/images/products/tn-sikashield-P35-ALU-1080px-03165280_1-1.jpg",
-    tiers: [
-      { minQty: 240, maxQty: 480, points: 3 },
-      { minQty: 481, maxQty: 960, points: 6 },
-      { minQty: 961, maxQty: null, points: 13 },
-    ],
+    indicativePriceCents: 15300,
+    coefficientBps: 11500,
+    rollsPerPalette: 24,
   },
 ];
 
@@ -191,25 +181,6 @@ async function seed() {
     { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 
-  const clients = await UserModel.find({ role: "client" });
-  for (const client of clients) {
-    await ensureWelcomeBonus(client);
-  }
-  console.log(`Welcome bonus ensured for ${clients.length} client account(s).`);
-
-  const approvedInvoices = await InvoiceModel.find({ status: "approved", pointsAwarded: { $gt: 0 } });
-  let invoiceEntries = 0;
-  for (const invoice of approvedInvoices) {
-    const created = await recordInvoicePoints({
-      userId: invoice.user,
-      invoiceId: invoice._id.toString(),
-      points: invoice.pointsAwarded,
-      label: invoice.products.map((line) => line.productName).join(", ") || "Facture approuvée",
-    });
-    if (created) invoiceEntries += 1;
-  }
-  console.log(`Invoice point entries ensured: ${invoiceEntries} new / ${approvedInvoices.length} approved.`);
-
   for (const product of defaultProducts) {
     await ProductModel.findOneAndUpdate(
       { reference: product.reference },
@@ -218,10 +189,13 @@ async function seed() {
           reference: product.reference,
           name: product.name,
           unit: product.unit,
-          tiers: product.tiers,
           imageUrl: product.imageUrl,
+          indicativePriceCents: product.indicativePriceCents,
+          coefficientBps: product.coefficientBps,
+          rollsPerPalette: product.rollsPerPalette,
+          active: true,
         },
-        $unset: { pointsPerUnit: "" },
+        $unset: { tiers: "", pointsPerUnit: "" },
       },
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     );

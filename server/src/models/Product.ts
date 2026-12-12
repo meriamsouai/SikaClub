@@ -1,14 +1,4 @@
 import { Schema, model, type InferSchemaType, type HydratedDocument } from "mongoose";
-import { allocateProductPoints, igolflexPointsForSeaux, pointsForQuantity } from "../lib/points";
-
-const productTierSchema = new Schema(
-  {
-    minQty: { type: Number, required: true, min: 1 },
-    maxQty: { type: Number, default: null },
-    points: { type: Number, required: true, min: 0 },
-  },
-  { _id: false },
-);
 
 const productSchema = new Schema(
   {
@@ -16,7 +6,10 @@ const productSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 160 },
     imageUrl: { type: String, trim: true, default: "" },
     unit: { type: String, required: true, trim: true, maxlength: 32, default: "rouleaux" },
-    tiers: { type: [productTierSchema], required: true, default: [] },
+    indicativePriceCents: { type: Number, required: true, min: 1 },
+    coefficientBps: { type: Number, required: true, min: 0, max: 12_000 },
+    rollsPerPalette: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    active: { type: Boolean, default: true, required: true },
   },
   { timestamps: true },
 );
@@ -30,24 +23,37 @@ export type PublicProduct = {
   name: string;
   imageUrl: string;
   unit: string;
-  tiers: Array<{ minQty: number; maxQty: number | null; points: number }>;
+  rollsPerPalette: number;
 };
 
-export function toPublicProduct(product: ProductDocument): PublicProduct {
+export type AdminProduct = PublicProduct & {
+  indicativePriceCents: number;
+  coefficientBps: number;
+  active: boolean;
+};
+
+function publicProductFields(product: ProductDocument): PublicProduct {
   return {
     id: product._id.toString(),
     reference: product.reference,
     name: product.name,
     imageUrl: product.imageUrl ?? "",
     unit: product.unit,
-    tiers: product.tiers.map((tier) => ({
-      minQty: tier.minQty,
-      maxQty: tier.maxQty ?? null,
-      points: tier.points,
-    })),
+    rollsPerPalette: product.rollsPerPalette,
   };
 }
 
-export { allocateProductPoints, igolflexPointsForSeaux, pointsForQuantity };
+export function toPublicProduct(product: ProductDocument): PublicProduct {
+  return publicProductFields(product);
+}
+
+export function toAdminProduct(product: ProductDocument): AdminProduct {
+  return {
+    ...publicProductFields(product),
+    indicativePriceCents: product.indicativePriceCents,
+    coefficientBps: product.coefficientBps,
+    active: product.active,
+  };
+}
 
 export const ProductModel = model("Product", productSchema);

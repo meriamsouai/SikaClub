@@ -37,3 +37,17 @@ export async function nextSequentialReference(prefix: "CAD"): Promise<string> {
   const seq = doc?.seq ?? 1;
   return `${prefix}-${year}-${String(seq).padStart(5, "0")}`;
 }
+
+export async function nextAvoirReference(now = new Date()): Promise<string> {
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Tunis",
+    year: "numeric",
+  }).format(now);
+  const key = `AVOIR-${date}`;
+  const doc = await CounterModel.findOneAndUpdate(
+    { key },
+    { $inc: { seq: 1 } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+  return `AVOIR-${date}-${String(doc?.seq ?? 1).padStart(5, "0")}`;
+}

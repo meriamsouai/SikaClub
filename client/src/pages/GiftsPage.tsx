@@ -3,29 +3,33 @@ import { Alert } from "../components/Alert";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { ApiError, getActiveGifts, redeemGift } from "../lib/api";
-import { formatPoints, formatTnd } from "../lib/format";
+import { ApiError, getActiveGifts, getMyPoints, redeemGift } from "../lib/api";
+import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
 import type { PublicGift } from "../types";
 
 export function GiftsPage() {
-  const { user, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const { locale, messages } = useLanguage();
   const [gifts, setGifts] = useState<PublicGift[]>([]);
+  const [balance, setBalance] = useState(0);
+  const [redemptionUnavailable, setRedemptionUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingGift, setPendingGift] = useState<PublicGift | null>(null);
-  const points = user?.totalPoints ?? 0;
+  const points = balance;
   const copy = messages.gifts;
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const giftsResult = await getActiveGifts();
+      const [giftsResult, pointsResult] = await Promise.all([getActiveGifts(), getMyPoints()]);
       setGifts(giftsResult.gifts);
+      setBalance(pointsResult.summary.balance);
+      setRedemptionUnavailable(pointsResult.summary.redemptionUnavailable);
       await refreshUser();
     } catch (err) {
       setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : copy.loadFailed);
@@ -39,9 +43,7 @@ export function GiftsPage() {
     void load();
   }, [load]);
 
-  const sortedGifts = useMemo(() => {
-    return [...gifts].sort((a, b) => a.pointsRequired - b.pointsRequired || a.valueTnd - b.valueTnd);
-  }, [gifts]);
+  const sortedGifts = useMemo(() => [...gifts].sort((a, b) => a.pointsRequired - b.pointsRequired), [gifts]);
 
   const remainingAfterRedeem = pendingGift
     ? Math.max(points - pendingGift.pointsRequired, 0)
@@ -74,6 +76,7 @@ export function GiftsPage() {
           {copy.yourPoints}:{" "}
           <span className="text-2xl font-bold tabular-nums text-sika-red">{formatPoints(points, locale)}</span>
         </p>
+        {redemptionUnavailable ? <Alert>{copy.redemptionUnavailable}</Alert> : null}
       </div>
 
       {error ? <Alert>{error}</Alert> : null}
@@ -82,7 +85,7 @@ export function GiftsPage() {
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {sortedGifts.map((gift) => {
-          const affordable = points >= gift.pointsRequired;
+          const affordable = !redemptionUnavailable && points >= gift.pointsRequired;
           const pointsLeft = Math.max(gift.pointsRequired - points, 0);
           return (
             <article
@@ -106,11 +109,7 @@ export function GiftsPage() {
               </div>
               <div className="space-y-3 px-5 py-4">
                 <h2 className="text-sm font-semibold leading-5 text-ink">{gift.name}</h2>
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-xs uppercase tracking-wide text-muted">{copy.value}</dt>
-                    <dd className="mt-1 font-semibold text-ink">{formatTnd(gift.valueTnd, locale)}</dd>
-                  </div>
+                <dl className="grid grid-cols-1 gap-3 text-sm">
                   <div>
                     <dt className="text-xs uppercase tracking-wide text-muted">{copy.pointsNeeded}</dt>
                     <dd className="mt-1 font-bold tabular-nums text-sika-red">

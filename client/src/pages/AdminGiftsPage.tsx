@@ -14,7 +14,7 @@ import {
 } from "../lib/api";
 import { formatPoints, formatTnd } from "../lib/format";
 import { translateError } from "../i18n/translations";
-import type { PublicGift } from "../types";
+import type { AdminGift } from "../types";
 
 const emptyForm = {
   name: "",
@@ -36,7 +36,7 @@ export function AdminGiftsPage() {
   const { locale, messages } = useLanguage();
   const copy = messages.admin;
   const [tab, setTab] = useState<"form" | "list">("form");
-  const [gifts, setGifts] = useState<PublicGift[]>([]);
+  const [gifts, setGifts] = useState<AdminGift[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -66,7 +66,7 @@ export function AdminGiftsPage() {
     void load();
   }, [load]);
 
-  function startEdit(gift: PublicGift) {
+  function startEdit(gift: AdminGift) {
     setEditingId(gift.id);
     setForm({
       name: gift.name,
@@ -116,7 +116,7 @@ export function AdminGiftsPage() {
     }
   }
 
-  async function toggleActive(gift: PublicGift) {
+  async function toggleActive(gift: AdminGift) {
     setError(null);
     setMessage(null);
     try {
@@ -133,7 +133,7 @@ export function AdminGiftsPage() {
     }
   }
 
-  function renderGiftCard(gift: PublicGift) {
+  function renderGiftCard(gift: AdminGift) {
     return (
       <article
         key={gift.id}

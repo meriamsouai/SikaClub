@@ -53,3 +53,32 @@ export const staffCreateSchema = z.object({
 });
 
 export type StaffCreateInput = z.infer<typeof staffCreateSchema>;
+
+export const productConfigSchema = z.object({
+  reference: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(160),
+  imageUrl: z.string().trim().max(500).optional().default(""),
+  indicativePriceTnd: z
+    .coerce.number()
+    .finite()
+    .positive()
+    .max(1_000_000)
+    .refine((value) => Number.isInteger(value * 100), "Le prix doit avoir au maximum deux décimales."),
+  coefficient: z
+    .coerce.number()
+    .finite()
+    .positive()
+    .max(1.2)
+    .refine((value) => Number.isInteger(value * 10_000), "Le coefficient doit avoir au maximum quatre décimales."),
+  rollsPerPalette: z.coerce.number().int().min(1).max(100_000),
+  active: z
+    .union([z.boolean(), z.literal("true"), z.literal("false")])
+    .optional()
+    .transform((value) => {
+      if (value === undefined) return true;
+      if (typeof value === "boolean") return value;
+      return value === "true";
+    }),
+});
+
+export type ProductConfigInput = z.infer<typeof productConfigSchema>;

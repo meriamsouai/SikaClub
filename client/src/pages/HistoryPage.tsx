@@ -1,15 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { PointsBalanceChart } from "../components/PointsBalanceChart";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { ApiError, getMyInvoices, getMyPoints, getMyRedemptions, resolveMediaUrl } from "../lib/api";
+import {
+  ApiError,
+  getMyAvoirs,
+  getMyInvoices,
+  getMyPoints,
+  getMyRedemptions,
+  resolveMediaUrl,
+  submitAvoir,
+} from "../lib/api";
 import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
-import type { InvoiceStatus, PublicGiftRedemption, PublicInvoice, PublicPointEntry } from "../types";
+import type {
+  InvoiceStatus,
+  PointsSummary,
+  PublicAvoir,
+  PublicGiftRedemption,
+  PublicInvoice,
+  PublicPointEntry,
+} from "../types";
 
-type HistoryTab = "factures" | "points" | "echanges";
+type HistoryTab = "factures" | "points" | "echanges" | "avoirs";
 
 function statusBulletClass(status: InvoiceStatus) {
   if (status === "approved") return "bg-emerald-500";
@@ -18,19 +33,32 @@ function statusBulletClass(status: InvoiceStatus) {
 }
 
 export function HistoryPage() {
-  const { user, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const { locale, messages } = useLanguage();
   const invoicesCopy = messages.invoices;
   const pointsCopy = messages.points;
   const giftsCopy = messages.gifts;
+  const avoirsCopy = messages.avoirs;
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: HistoryTab =
-    tabParam === "points" ? "points" : tabParam === "echanges" ? "echanges" : "factures";
+    tabParam === "points"
+      ? "points"
+      : tabParam === "echanges"
+        ? "echanges"
+        : tabParam === "avoirs"
+          ? "avoirs"
+          : "factures";
 
   const [invoices, setInvoices] = useState<PublicInvoice[]>([]);
   const [pointEntries, setPointEntries] = useState<PublicPointEntry[]>([]);
   const [redemptions, setRedemptions] = useState<PublicGiftRedemption[]>([]);
+  const [avoirs, setAvoirs] = useState<PublicAvoir[]>([]);
+  const [pointsSummary, setPointsSummary] = useState<PointsSummary | null>(null);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState("");
+  const [avoirFiles, setAvoirFiles] = useState<File[]>([]);
+  const [avoirMessage, setAvoirMessage] = useState<string | null>(null);
+  const [avoirSubmitting, setAvoirSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,14 +66,17 @@ export function HistoryPage() {
     setLoading(true);
     setError(null);
     try {
-      const [invoiceResult, pointsResult, redemptionsResult] = await Promise.all([
+      const [invoiceResult, pointsResult, redemptionsResult, avoirResult] = await Promise.all([
         getMyInvoices(),
         getMyPoints(),
         getMyRedemptions(),
+        getMyAvoirs(),
       ]);
       setInvoices(invoiceResult.invoices);
       setPointEntries(pointsResult.entries);
       setRedemptions(redemptionsResult.redemptions);
+      setAvoirs(avoirResult.avoirs);
+      setPointsSummary(pointsResult.summary);
       await refreshUser();
     } catch (err) {
       setError(
@@ -66,8 +97,31 @@ export function HistoryPage() {
   }
 
   function entryLabel(entry: PublicPointEntry) {
-    if (entry.type === "welcome") return pointsCopy.welcomeBonus;
     return entry.label;
+  }
+
+  async function submitCreditNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedInvoiceId || avoirFiles.length === 0) return;
+    const formData = new FormData();
+    formData.append("originalInvoiceId", selectedInvoiceId);
+    avoirFiles.forEach((file) => formData.append("files", file));
+    setAvoirSubmitting(true);
+    setError(null);
+    setAvoirMessage(null);
+    try {
+      const result = await submitAvoir(formData);
+      setAvoirMessage(result.message);
+      setAvoirFiles([]);
+      setSelectedInvoiceId("");
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? translateError(err.code, err.message, messages) : avoirsCopy.submitFailed,
+      );
+    } finally {
+      setAvoirSubmitting(false);
+    }
   }
 
   const tabDescription =
@@ -75,7 +129,9 @@ export function HistoryPage() {
       ? invoicesCopy.description
       : tab === "points"
         ? pointsCopy.description
-        : giftsCopy.redemptionsTabDescription;
+        : tab === "echanges"
+          ? giftsCopy.redemptionsTabDescription
+          : avoirsCopy.description;
 
   return (
     <div className="space-y-6">
@@ -126,6 +182,17 @@ export function HistoryPage() {
         >
           {giftsCopy.myRedemptions}
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("avoirs")}
+          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            tab === "avoirs"
+              ? "border-sika-red text-sika-red-dark"
+              : "border-transparent text-muted hover:text-ink"
+          }`}
+        >
+          {avoirsCopy.tab}
+        </button>
       </div>
 
       {error ? <Alert>{error}</Alert> : null}
@@ -154,8 +221,7 @@ export function HistoryPage() {
                   </thead>
                   <tbody>
                     {invoices.map((invoice) => {
-                      const points =
-                        invoice.status === "approved" ? invoice.pointsAwarded : invoice.estimatedPoints;
+                      const points = invoice.status === "approved" ? invoice.pointsAwarded : null;
                       const files = invoice.fileUrls?.length ? invoice.fileUrls : [invoice.fileUrl];
 
                       return (
@@ -164,7 +230,7 @@ export function HistoryPage() {
                             <p className="font-semibold text-sika-red">{invoice.reference}</p>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-ink">
-                            {new Date(invoice.createdAt).toLocaleDateString(
+                            {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString(
                               locale === "fr" ? "fr-FR" : "en-GB",
                             )}
                           </td>
@@ -177,17 +243,12 @@ export function HistoryPage() {
                                   <p className="text-sm text-muted">
                                     {line.quantity} {invoicesCopy.rolls}
                                   </p>
-                                  {line.igolflexSeaux > 0 ? (
-                                    <p className="text-sm text-muted">
-                                      {line.igolflexSeaux} {invoicesCopy.igolflexBuckets}
-                                    </p>
-                                  ) : null}
                                 </li>
                               ))}
                             </ul>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap font-semibold tabular-nums text-sika-red">
-                            {formatPoints(points, locale)}
+                            {points === null ? "—" : formatPoints(points, locale)}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <span className="inline-flex items-center gap-2 font-medium text-ink">
@@ -244,22 +305,56 @@ export function HistoryPage() {
               <div className="px-6 py-6">
                 <p className="text-sm font-medium text-muted">{pointsCopy.total}</p>
                 <p className="mt-2 text-4xl font-semibold tabular-nums">
-                  {formatPoints(user?.totalPoints ?? 0, locale)}
+                  {formatPoints(pointsSummary?.balance ?? 0, locale)}
                 </p>
               </div>
             </section>
 
-            {!loading && pointEntries.length > 0 ? (
-              <PointsBalanceChart
-                entries={pointEntries}
-                locale={locale}
-                title={pointsCopy.chartTitle}
-                peakLabel={pointsCopy.chartPeak}
-                emptyLabel={pointsCopy.chartEmpty}
-                hoverHint={pointsCopy.chartHoverHint}
-              />
-            ) : null}
+            <section className="grid gap-3 rounded-lg border border-line bg-white p-5 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">{pointsCopy.currentPalier}</p>
+                <p className="mt-1 text-lg font-semibold">{pointsSummary?.currentPalier ?? "Bronze"}</p>
+              </div>
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">{pointsCopy.nextPalier}</p>
+                <p className="mt-1 text-lg font-semibold">
+                  {pointsSummary?.nextPalier ?? pointsCopy.noNextPalier}
+                </p>
+              </div>
+              {pointsSummary?.rollsRemaining !== null && pointsSummary?.rollsRemaining !== undefined ? (
+                <p className="text-sm text-muted sm:col-span-2">
+                  {pointsCopy.rollsRemaining}: <strong className="text-ink">{pointsSummary.rollsRemaining}</strong>
+                </p>
+              ) : null}
+            </section>
           </div>
+
+          <section className="rounded-lg border border-line bg-white p-5">
+            <h2 className="text-sm font-semibold text-ink">{pointsCopy.expiryByYear}</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {pointsSummary?.expiryByYear.length ? (
+                pointsSummary.expiryByYear.map((item) => (
+                  <li key={item.year} className="flex justify-between gap-4">
+                    <span>{item.year} · {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}</span>
+                    <strong className="tabular-nums">{formatPoints(item.jetons, locale)}</strong>
+                  </li>
+                ))
+              ) : (
+                <li className="text-muted">{pointsCopy.empty}</li>
+              )}
+            </ul>
+          </section>
+
+          {!loading && pointEntries.length > 0 ? (
+            <PointsBalanceChart
+              entries={pointEntries}
+              locale={locale}
+              title={pointsCopy.chartTitle}
+              peakLabel={pointsCopy.chartPeak}
+              emptyLabel={pointsCopy.chartEmpty}
+              hoverHint={pointsCopy.chartHoverHint}
+            />
+          ) : null}
 
           <div className="overflow-hidden rounded-lg border border-line bg-white">
             <div className="overflow-x-auto">
@@ -344,6 +439,77 @@ export function HistoryPage() {
                       <td className="px-4 py-3 whitespace-nowrap">
                         {new Date(item.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {tab === "avoirs" ? (
+        <div className="space-y-5">
+          {avoirMessage ?           <Alert tone="info">{avoirMessage}</Alert> : null}
+          <form onSubmit={(event) => void submitCreditNote(event)} className="grid gap-3 rounded-lg border border-line bg-white p-5 sm:grid-cols-2">
+            <label className="text-sm font-medium text-ink">
+              {avoirsCopy.originalInvoice}
+              <select
+                className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
+                value={selectedInvoiceId}
+                onChange={(event) => setSelectedInvoiceId(event.target.value)}
+                required
+              >
+                <option value="">{avoirsCopy.selectInvoice}</option>
+                {invoices.filter((invoice) => invoice.status === "approved").map((invoice) => (
+                  <option key={invoice.id} value={invoice.id}>
+                    {invoice.reference} · {invoice.invoiceDate}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-medium text-ink">
+              {avoirsCopy.upload}
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                multiple
+                required
+                className="mt-1 block w-full text-sm"
+                onChange={(event) => setAvoirFiles(Array.from(event.target.files ?? []).slice(0, 5))}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={avoirSubmitting || !selectedInvoiceId || avoirFiles.length === 0}
+              className="h-10 rounded-md bg-sika-red px-4 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
+            >
+              {avoirSubmitting ? messages.addInvoice.submitting : avoirsCopy.submit}
+            </button>
+          </form>
+
+          {loading ? (
+            <p className="text-sm text-muted">{messages.nav.loading}</p>
+          ) : avoirs.length === 0 ? (
+            <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{avoirsCopy.empty}</p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-line bg-white">
+              <table className="min-w-full text-left text-sm">
+                <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+                  <tr>
+                    <th className="px-4 py-3">{giftsCopy.redemptionReference}</th>
+                    <th className="px-4 py-3">{avoirsCopy.originalInvoice}</th>
+                    <th className="px-4 py-3">{invoicesCopy.status}</th>
+                    <th className="px-4 py-3">{invoicesCopy.points}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {avoirs.map((avoir) => (
+                    <tr key={avoir.id} className="border-b border-line last:border-0">
+                      <td className="px-4 py-3 font-semibold">{avoir.reference}</td>
+                      <td className="px-4 py-3">{avoir.originalInvoiceReference}</td>
+                      <td className="px-4 py-3">{invoicesCopy.statusLabels[avoir.status]}</td>
+                      <td className="px-4 py-3 tabular-nums">{formatPoints(avoir.pointsAdjustment, locale)}</td>
                     </tr>
                   ))}
                 </tbody>

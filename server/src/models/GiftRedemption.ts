@@ -2,6 +2,14 @@ import { Schema, model, type InferSchemaType, type HydratedDocument } from "mong
 
 export const REDEMPTION_STATUSES = ["en_cours", "claimed", "cancelled"] as const;
 
+const lotAllocationSchema = new Schema(
+  {
+    lot: { type: Schema.Types.ObjectId, ref: "PointsLot", required: true },
+    pointsCents: { type: Number, required: true, min: 1 },
+  },
+  { _id: false },
+);
+
 const giftRedemptionSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
@@ -9,6 +17,7 @@ const giftRedemptionSchema = new Schema(
     giftName: { type: String, required: true, trim: true },
     giftValueTnd: { type: Number, required: true, min: 0 },
     pointsSpent: { type: Number, required: true, min: 0 },
+    lotAllocations: { type: [lotAllocationSchema], required: true, default: [] },
     reference: { type: String, required: true, unique: true, trim: true, index: true },
     status: { type: String, enum: REDEMPTION_STATUSES, required: true, default: "en_cours" },
   },
@@ -29,7 +38,6 @@ export type PublicGiftRedemption = {
   companyName?: string;
   giftId: string;
   giftName: string;
-  giftValueTnd: number;
   pointsSpent: number;
   reference: string;
   status: RedemptionStatus;
@@ -48,7 +56,6 @@ export function toPublicGiftRedemption(
     companyName: user?.companyName,
     giftId: redemption.gift.toString(),
     giftName: redemption.giftName,
-    giftValueTnd: redemption.giftValueTnd,
     pointsSpent: redemption.pointsSpent,
     reference: redemption.reference,
     status: redemption.status,

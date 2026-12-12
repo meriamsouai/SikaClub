@@ -1,4 +1,22 @@
-import type { PublicAd, PublicGift, PublicGiftRedemption, PublicInvoice, PublicPointEntry, PublicProduct, PublicUser, SignupInput, RedemptionStatus, PublicAdminAuditLog } from "../types";
+import type {
+  AdminAvoir,
+  AdminGift,
+  AdminInvoice,
+  AdminPointFollowUpCase,
+  AdminProduct,
+  PointsSummary,
+  PublicAd,
+  PublicAvoir,
+  PublicGift,
+  PublicGiftRedemption,
+  PublicInvoice,
+  PublicPointEntry,
+  PublicProduct,
+  PublicUser,
+  SignupInput,
+  RedemptionStatus,
+  PublicAdminAuditLog,
+} from "../types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
@@ -257,32 +275,32 @@ export function getLeaderboard() {
 }
 
 export function getAdminGifts() {
-  return request<{ gifts: PublicGift[] }>("/api/admin/gifts");
+  return request<{ gifts: AdminGift[] }>("/api/admin/gifts");
 }
 
 export function createGift(formData: FormData) {
-  return request<{ gift: PublicGift }>("/api/admin/gifts", {
+  return request<{ gift: AdminGift }>("/api/admin/gifts", {
     method: "POST",
     body: formData,
   });
 }
 
 export function updateGift(id: string, formData: FormData) {
-  return request<{ gift: PublicGift }>(`/api/admin/gifts/${id}`, {
+  return request<{ gift: AdminGift }>(`/api/admin/gifts/${id}`, {
     method: "PATCH",
     body: formData,
   });
 }
 
 export function hideGift(id: string) {
-  return request<{ gift: PublicGift }>(`/api/admin/gifts/${id}/hide`, {
+  return request<{ gift: AdminGift }>(`/api/admin/gifts/${id}/hide`, {
     method: "POST",
     body: "{}",
   });
 }
 
 export function restoreGift(id: string) {
-  return request<{ gift: PublicGift }>(`/api/admin/gifts/${id}/restore`, {
+  return request<{ gift: AdminGift }>(`/api/admin/gifts/${id}/restore`, {
     method: "POST",
     body: "{}",
   });
@@ -333,7 +351,11 @@ export function getMyInvoices() {
 }
 
 export function getMyPoints() {
-  return request<{ entries: PublicPointEntry[] }>("/api/points/mine");
+  return request<{ entries: PublicPointEntry[]; summary: PointsSummary }>("/api/points/mine");
+}
+
+export function getMyAvoirs() {
+  return request<{ avoirs: PublicAvoir[] }>("/api/avoirs/mine");
 }
 
 export function submitInvoice(formData: FormData) {
@@ -344,24 +366,110 @@ export function submitInvoice(formData: FormData) {
 }
 
 export function getPendingInvoices() {
-  return request<{ invoices: PublicInvoice[] }>("/api/invoices/admin/pending");
+  return request<{ invoices: AdminInvoice[] }>("/api/invoices/admin/pending");
 }
 
 export function getReviewedInvoices() {
-  return request<{ invoices: PublicInvoice[] }>("/api/invoices/admin/reviewed");
+  return request<{ invoices: AdminInvoice[] }>("/api/invoices/admin/reviewed");
 }
 
-export function approveInvoice(id: string, note = "") {
-  return request<{ invoice: PublicInvoice; message: string }>(`/api/invoices/admin/${id}/approve`, {
+export function approveInvoice(id: string, billedAmountTnd: string, note = "") {
+  return request<{ invoice: AdminInvoice; message: string }>(`/api/invoices/admin/${id}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ billedAmountTnd, note }),
+  });
+}
+
+export function rejectInvoice(id: string, note = "") {
+  return request<{ invoice: AdminInvoice; message: string }>(`/api/invoices/admin/${id}/reject`, {
     method: "POST",
     body: JSON.stringify({ note }),
   });
 }
 
-export function rejectInvoice(id: string, note = "") {
-  return request<{ invoice: PublicInvoice; message: string }>(`/api/invoices/admin/${id}/reject`, {
+export function submitAvoir(formData: FormData) {
+  return request<{ avoir: PublicAvoir; message: string }>("/api/avoirs", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export function getPendingAvoirs() {
+  return request<{ avoirs: AdminAvoir[] }>("/api/avoirs/admin/pending");
+}
+
+export function approveAvoir(
+  id: string,
+  input: { creditedAmountTnd: string; lines: Array<{ productId: string; quantityRolls: number }>; note?: string },
+) {
+  return request<{ avoir: AdminAvoir; message: string }>(`/api/avoirs/admin/${id}/approve`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function rejectAvoir(id: string, note = "") {
+  return request<{ avoir: AdminAvoir; message: string }>(`/api/avoirs/admin/${id}/reject`, {
     method: "POST",
     body: JSON.stringify({ note }),
+  });
+}
+
+export function getAdminPointFollowUpCases(status: "open" | "resolved" = "open") {
+  return request<{ cases: AdminPointFollowUpCase[] }>(`/api/points/follow-up/admin?status=${status}`);
+}
+
+export function getOpenPointFollowUpCount() {
+  return request<{ count: number }>("/api/points/follow-up/admin/open-count");
+}
+
+export function resolvePointFollowUpCase(
+  id: string,
+  resolution: "deduct" | "recovered" | "waived",
+  note = "",
+) {
+  return request<{ case: AdminPointFollowUpCase; message: string }>(
+    `/api/points/follow-up/admin/${id}/resolve`,
+    {
+      method: "POST",
+      body: JSON.stringify({ resolution, note }),
+    },
+  );
+}
+
+export function getAdminProducts() {
+  return request<{ products: AdminProduct[] }>("/api/admin/products");
+}
+
+export function createProductConfig(input: {
+  reference: string;
+  name: string;
+  imageUrl: string;
+  indicativePriceTnd: string;
+  coefficient: string;
+  rollsPerPalette: string;
+}) {
+  return request<{ product: AdminProduct }>("/api/admin/products", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateProductConfig(
+  id: string,
+  input: {
+    reference: string;
+    name: string;
+    imageUrl: string;
+    indicativePriceTnd: string;
+    coefficient: string;
+    rollsPerPalette: string;
+    active: boolean;
+  },
+) {
+  return request<{ product: AdminProduct }>(`/api/admin/products/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
   });
 }
 

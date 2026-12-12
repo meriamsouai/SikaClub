@@ -18,7 +18,6 @@ export type GiftDocument = HydratedDocument<Gift>;
 export type PublicGift = {
   id: string;
   name: string;
-  valueTnd: number;
   pointsRequired: number;
   imageUrl: string;
   active: boolean;
@@ -31,7 +30,6 @@ export function toPublicGift(gift: GiftDocument): PublicGift {
   return {
     id: gift._id.toString(),
     name: gift.name,
-    valueTnd: gift.valueTnd,
     pointsRequired: gift.pointsRequired,
     imageUrl: gift.imageUrl ?? "",
     active: gift.active,
@@ -39,6 +37,12 @@ export function toPublicGift(gift: GiftDocument): PublicGift {
     createdAt: gift.createdAt,
     updatedAt: gift.updatedAt,
   };
+}
+
+export type AdminGift = PublicGift & { valueTnd: number };
+
+export function toAdminGift(gift: GiftDocument): AdminGift {
+  return { ...toPublicGift(gift), valueTnd: gift.valueTnd };
 }
 
 export const GiftModel = model("Gift", giftSchema);

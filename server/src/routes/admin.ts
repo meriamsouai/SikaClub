@@ -1,20 +1,26 @@
 import { Router } from "express";
 import { asyncHandler } from "../lib/asyncHandler";
 import { recordAdminAction } from "../lib/audit";
-import { ensureWelcomeBonus, lifetimePointsByUserIds, removeWelcomeBonus } from "../lib/pointsLedger";
+import { currentPointsByUserIds, lifetimePointsByUserIds } from "../lib/pointsLedger";
 import { generateTemporaryPassword } from "../lib/generatePassword";
 import { sendAccountApprovedEmail, sendAccountRejectedEmail, sendAdminInviteEmail } from "../lib/mail";
 import { hashPassword } from "../lib/password";
 import { giftImagePublicPath, giftImageUpload } from "../lib/upload";
 import { adImagePublicPath, adImageUpload } from "../lib/adUpload";
 import { AdminAuditLogModel, toPublicAdminAuditLog } from "../models/AdminAuditLog";
-import { GiftModel, toPublicGift } from "../models/Gift";
+import { GiftModel, toAdminGift } from "../models/Gift";
 import { AdModel, toPublicAd } from "../models/Ad";
+import { ProductModel, toAdminProduct } from "../models/Product";
 import { isStaffRole, toPublicUser, UserModel } from "../models/User";
 import { requireAuth } from "../middleware/auth";
 import { requireAdmin, requireSuperAdmin } from "../middleware/requireAdmin";
 import { AppError } from "../middleware/errorHandler";
-import { adBodySchema, giftBodySchema, staffCreateSchema } from "../validation/admin";
+import {
+  adBodySchema,
+  giftBodySchema,
+  productConfigSchema,
+  staffCreateSchema,
+} from "../validation/admin";
 
 const router = Router();
 
@@ -51,8 +57,6 @@ router.post(
     user.password = await hashPassword(temporaryPassword);
     user.status = "approved";
     await user.save();
-    await ensureWelcomeBonus(user);
-
     try {
       await sendAccountApprovedEmail({
         to: user.email,
@@ -97,7 +101,6 @@ router.post(
       throw new AppError(400, "Ce compte n’est pas en attente.", "VALIDATION");
     }
 
-    await removeWelcomeBonus(user);
     user.status = "rejected";
     await user.save();
 
@@ -136,7 +139,13 @@ router.get(
   "/clients",
   asyncHandler(async (_req, res) => {
     const users = await UserModel.find({ role: "client" }).sort({ createdAt: -1 });
-    res.json({ users: users.map(toPublicUser) });
+    const currentMap = await currentPointsByUserIds(users.map((user) => user._id));
+    res.json({
+      users: users.map((user) => ({
+        ...toPublicUser(user),
+        totalPoints: currentMap.get(user._id.toString()) ?? 0,
+      })),
+    });
   }),
 );
 
@@ -199,14 +208,17 @@ router.get(
   "/leaderboard",
   asyncHandler(async (_req, res) => {
     const users = await UserModel.find({ role: "client", status: "approved" }).limit(200);
-    const lifetimeMap = await lifetimePointsByUserIds(users.map((user) => user._id));
+    const [lifetimeMap, currentMap] = await Promise.all([
+      lifetimePointsByUserIds(users.map((user) => user._id)),
+      currentPointsByUserIds(users.map((user) => user._id)),
+    ]);
     const ranked = users
       .map((user) => {
         const lifetimePoints = lifetimeMap.get(user._id.toString()) ?? 0;
         return {
           ...toPublicUser(user),
           lifetimePoints,
-          currentPoints: user.totalPoints,
+          currentPoints: currentMap.get(user._id.toString()) ?? 0,
         };
       })
       .sort((a, b) => {
@@ -369,7 +381,7 @@ router.get(
   "/gifts",
   asyncHandler(async (_req, res) => {
     const gifts = await GiftModel.find().sort({ sortOrder: 1, pointsRequired: 1 });
-    res.json({ gifts: gifts.map(toPublicGift) });
+    res.json({ gifts: gifts.map(toAdminGift) });
   }),
 );
 
@@ -400,7 +412,7 @@ router.post(
       summary: `Cadeau créé : ${gift.name}`,
     });
 
-    res.status(201).json({ gift: toPublicGift(gift) });
+    res.status(201).json({ gift: toAdminGift(gift) });
   }),
 );
 
@@ -435,7 +447,7 @@ router.patch(
       summary: `Cadeau modifié : ${gift.name}`,
     });
 
-    res.json({ gift: toPublicGift(gift) });
+    res.json({ gift: toAdminGift(gift) });
   }),
 );
 
@@ -457,7 +469,7 @@ router.post(
       summary: `Cadeau masqué : ${gift.name}`,
     });
 
-    res.json({ gift: toPublicGift(gift) });
+    res.json({ gift: toAdminGift(gift) });
   }),
 );
 
@@ -479,7 +491,7 @@ router.post(
       summary: `Cadeau réactivé : ${gift.name}`,
     });
 
-    res.json({ gift: toPublicGift(gift) });
+    res.json({ gift: toAdminGift(gift) });
   }),
 );
 
@@ -623,6 +635,81 @@ router.post(
     });
 
     res.json({ ad: toPublicAd(ad) });
+  }),
+);
+
+router.get(
+  "/products",
+  asyncHandler(async (_req, res) => {
+    const products = await ProductModel.find().sort({ name: 1 });
+    res.json({ products: products.map(toAdminProduct) });
+  }),
+);
+
+router.post(
+  "/products",
+  asyncHandler(async (req, res) => {
+    const parsed = productConfigSchema.safeParse(req.body);
+    if (!parsed.success) throw new AppError(400, "Configuration produit invalide.", "VALIDATION");
+    const existing = await ProductModel.findOne({ reference: parsed.data.reference });
+    if (existing) throw new AppError(409, "Cette référence produit existe déjà.", "PRODUCT_EXISTS");
+    const product = await ProductModel.create({
+      reference: parsed.data.reference,
+      name: parsed.data.name,
+      imageUrl: parsed.data.imageUrl,
+      unit: "rouleaux",
+      indicativePriceCents: Math.round(parsed.data.indicativePriceTnd * 100),
+      coefficientBps: Math.round(parsed.data.coefficient * 10_000),
+      rollsPerPalette: parsed.data.rollsPerPalette,
+      active: parsed.data.active,
+    });
+    await recordAdminAction({
+      actor: actorFrom(req),
+      action: "product.create",
+      targetType: "product",
+      targetId: product._id.toString(),
+      summary: `Produit configuré : ${product.reference}`,
+    });
+    res.status(201).json({ product: toAdminProduct(product) });
+  }),
+);
+
+router.patch(
+  "/products/:id",
+  asyncHandler(async (req, res) => {
+    const product = await ProductModel.findById(req.params.id);
+    if (!product) throw new AppError(404, "Produit introuvable.", "NOT_FOUND");
+    const parsed = productConfigSchema.partial().safeParse(req.body);
+    if (!parsed.success) throw new AppError(400, "Configuration produit invalide.", "VALIDATION");
+    if (
+      parsed.data.reference &&
+      parsed.data.reference !== product.reference &&
+      (await ProductModel.exists({ reference: parsed.data.reference }))
+    ) {
+      throw new AppError(409, "Cette référence produit existe déjà.", "PRODUCT_EXISTS");
+    }
+    if (parsed.data.reference !== undefined) product.reference = parsed.data.reference;
+    if (parsed.data.name !== undefined) product.name = parsed.data.name;
+    if (parsed.data.imageUrl !== undefined) product.imageUrl = parsed.data.imageUrl;
+    if (parsed.data.indicativePriceTnd !== undefined) {
+      product.indicativePriceCents = Math.round(parsed.data.indicativePriceTnd * 100);
+    }
+    if (parsed.data.coefficient !== undefined) {
+      product.coefficientBps = Math.round(parsed.data.coefficient * 10_000);
+    }
+    if (parsed.data.rollsPerPalette !== undefined) {
+      product.rollsPerPalette = parsed.data.rollsPerPalette;
+    }
+    if (parsed.data.active !== undefined) product.active = parsed.data.active;
+    await product.save();
+    await recordAdminAction({
+      actor: actorFrom(req),
+      action: "product.update",
+      targetType: "product",
+      targetId: product._id.toString(),
+      summary: `Configuration produit modifiée : ${product.reference}`,
+    });
+    res.json({ product: toAdminProduct(product) });
   }),
 );
 

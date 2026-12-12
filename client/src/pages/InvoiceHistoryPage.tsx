@@ -70,7 +70,7 @@ export function InvoiceHistoryPage() {
               {invoices.map((invoice) => (
                 <tr key={invoice.id} className="border-b border-line last:border-0 align-top">
                   <td className="px-4 py-3 whitespace-nowrap">
-                    {new Date(invoice.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                    {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
                   </td>
                   <td className="px-4 py-3">{invoice.distributor}</td>
                   <td className="px-4 py-3 font-medium">{copy.statusLabels[invoice.status]}</td>
@@ -78,8 +78,7 @@ export function InvoiceHistoryPage() {
                     <ul className="space-y-1">
                       {invoice.products.map((line) => (
                         <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
-                          {line.productName} · {line.distributor} · {line.quantity} ·{" "}
-                          {formatPoints(line.points, locale)} pts
+                          {line.productName} · {line.distributor} · {line.quantity} rouleaux
                         </li>
                       ))}
                     </ul>
@@ -92,7 +91,7 @@ export function InvoiceHistoryPage() {
                   <td className="px-4 py-3 font-semibold tabular-nums text-sika-red">
                     {invoice.status === "approved"
                       ? formatPoints(invoice.pointsAwarded, locale)
-                      : formatPoints(invoice.estimatedPoints, locale)}
+                      : "—"}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-col gap-1">

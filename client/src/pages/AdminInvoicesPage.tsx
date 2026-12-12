@@ -10,14 +10,14 @@ import {
   rejectInvoice,
   resolveMediaUrl,
 } from "../lib/api";
-import { formatPoints } from "../lib/format";
+import { formatPoints, formatTnd } from "../lib/format";
 import { translateError } from "../i18n/translations";
-import type { InvoiceStatus, PublicInvoice } from "../types";
+import type { AdminInvoice, InvoiceStatus } from "../types";
 
 type AdminInvoiceTab = "pending" | "history";
 type PendingAction =
-  | { type: "approve"; invoice: PublicInvoice }
-  | { type: "reject"; invoice: PublicInvoice };
+  | { type: "approve"; invoice: AdminInvoice }
+  | { type: "reject"; invoice: AdminInvoice };
 
 function statusBulletClass(status: InvoiceStatus) {
   if (status === "approved") return "bg-emerald-500";
@@ -28,14 +28,15 @@ function statusBulletClass(status: InvoiceStatus) {
 export function AdminInvoicesPage() {
   const { locale, messages } = useLanguage();
   const [tab, setTab] = useState<AdminInvoiceTab>("pending");
-  const [pending, setPending] = useState<PublicInvoice[]>([]);
-  const [reviewed, setReviewed] = useState<PublicInvoice[]>([]);
+  const [pending, setPending] = useState<AdminInvoice[]>([]);
+  const [reviewed, setReviewed] = useState<AdminInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [rejectNote, setRejectNote] = useState("");
+  const [invoiceAmounts, setInvoiceAmounts] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -73,13 +74,18 @@ export function AdminInvoicesPage() {
     try {
       const result =
         type === "approve"
-          ? await approveInvoice(invoice.id)
+          ? await approveInvoice(invoice.id, invoiceAmounts[invoice.id] ?? "")
           : await rejectInvoice(invoice.id, rejectNote.trim());
       setMessage(result.message);
       setPending((current) => current.filter((item) => item.id !== invoice.id));
       setReviewed((current) => [result.invoice, ...current.filter((item) => item.id !== invoice.id)]);
       setPendingAction(null);
       setRejectNote("");
+      setInvoiceAmounts((current) => {
+        const next = { ...current };
+        delete next[invoice.id];
+        return next;
+      });
     } catch (err) {
       setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : messages.admin.actionFailed);
     } finally {
@@ -144,25 +150,30 @@ export function AdminInvoicesPage() {
                     <h2 className="mt-1 text-lg font-semibold text-ink">
                       {invoice.userName} · {invoice.companyName}
                     </h2>
-                    <p className="text-sm text-muted">
-                      {new Date(invoice.createdAt).toLocaleString(dateLocale)}
-                    </p>
+                    <p className="text-sm text-muted">{invoice.invoiceDate}</p>
                     <p className="mt-1 text-sm font-medium text-ink">
                       {messages.invoices.distributor}: {invoice.distributor}
                     </p>
                   </div>
-                  <p className="text-2xl font-bold tabular-nums text-sika-red">
-                    {formatPoints(invoice.estimatedPoints, locale)} pts
-                  </p>
+                  <label className="block text-sm font-medium text-ink">
+                    {messages.admin.invoiceAmount}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      value={invoiceAmounts[invoice.id] ?? ""}
+                      onChange={(event) =>
+                        setInvoiceAmounts((current) => ({ ...current, [invoice.id]: event.target.value }))
+                      }
+                      className="mt-1 h-10 w-full rounded-md border border-line px-3 text-right tabular-nums"
+                    />
+                  </label>
                 </div>
                 <ul className="mt-4 space-y-1 text-sm">
                   {invoice.products.map((line) => (
                     <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
                       {line.productName} · {line.distributor} · {line.quantity} rouleaux
-                      {line.igolflexSeaux > 0
-                        ? ` · Turbo Bonus Igolflex-115 EG ${line.igolflexSeaux} seaux (+${formatPoints(line.igolflexPoints, locale)})`
-                        : ""}{" "}
-                      · {formatPoints(line.points, locale)} pts
                     </li>
                   ))}
                 </ul>
@@ -184,7 +195,7 @@ export function AdminInvoicesPage() {
                   )}
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || !invoiceAmounts[invoice.id] || Number(invoiceAmounts[invoice.id]) <= 0}
                     onClick={() => setPendingAction({ type: "approve", invoice })}
                     className="inline-flex h-9 items-center rounded-md bg-sika-red px-3 text-sm font-semibold text-white hover:bg-sika-red-dark disabled:opacity-60"
                   >
@@ -223,6 +234,7 @@ export function AdminInvoicesPage() {
                   <th className="px-4 py-3 font-medium">{messages.invoices.distributor}</th>
                   <th className="px-4 py-3 font-medium">{messages.invoices.products}</th>
                   <th className="px-4 py-3 font-medium">{messages.admin.pointsAwarded}</th>
+                  <th className="px-4 py-3 font-medium">{messages.admin.invoiceAmount}</th>
                   <th className="px-4 py-3 font-medium">{messages.invoices.status}</th>
                   <th className="px-4 py-3 font-medium">{messages.invoices.adminNote}</th>
                   <th className="px-4 py-3 font-medium">{messages.invoices.file}</th>
@@ -239,7 +251,7 @@ export function AdminInvoicesPage() {
                         <p className="text-xs text-muted">{invoice.companyName}</p>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        {new Date(invoice.createdAt).toLocaleString(dateLocale)}
+                        {invoice.invoiceDate}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {new Date(invoice.updatedAt).toLocaleString(dateLocale)}
@@ -250,14 +262,7 @@ export function AdminInvoicesPage() {
                           {invoice.products.map((line) => (
                             <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
                               <span className="font-medium">{line.productName}</span>
-                              <span className="text-muted">
-                                {" "}
-                                · {line.quantity}
-                                {line.igolflexSeaux > 0
-                                  ? ` · Igolflex ${line.igolflexSeaux} (+${formatPoints(line.igolflexPoints, locale)})`
-                                  : ""}{" "}
-                                · {formatPoints(line.points, locale)} pts
-                              </span>
+                              <span className="text-muted"> · {line.quantity} rouleaux</span>
                             </li>
                           ))}
                         </ul>
@@ -267,6 +272,11 @@ export function AdminInvoicesPage() {
                           invoice.status === "approved" ? invoice.pointsAwarded : 0,
                           locale,
                         )}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                        {invoice.billedAmountCents === undefined
+                          ? "—"
+                          : formatTnd(invoice.billedAmountCents / 100, locale)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center gap-2 font-medium text-ink">

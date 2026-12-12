@@ -1,6 +1,12 @@
 import { Schema, model, type InferSchemaType, type HydratedDocument } from "mongoose";
 
-export const POINT_ENTRY_TYPES = ["welcome", "invoice", "redemption", "redemption_refund"] as const;
+export const POINT_ENTRY_TYPES = [
+  "invoice",
+  "redemption",
+  "redemption_refund",
+  "avoir",
+  "case_deduction",
+] as const;
 
 const pointEntrySchema = new Schema(
   {
@@ -8,7 +14,11 @@ const pointEntrySchema = new Schema(
     points: { type: Number, required: true },
     type: { type: String, enum: POINT_ENTRY_TYPES, required: true },
     invoice: { type: Schema.Types.ObjectId, ref: "Invoice" },
+    avoir: { type: Schema.Types.ObjectId, ref: "Avoir" },
     giftRedemption: { type: Schema.Types.ObjectId, ref: "GiftRedemption" },
+    followUpCase: { type: Schema.Types.ObjectId, ref: "PointFollowUpCase" },
+    year: { type: Number },
+    expiresOn: { type: String },
     label: { type: String, required: true, trim: true, maxlength: 200 },
   },
   { timestamps: true },
@@ -17,6 +27,7 @@ const pointEntrySchema = new Schema(
 pointEntrySchema.index({ user: 1, type: 1 });
 pointEntrySchema.index({ user: 1, createdAt: -1 });
 pointEntrySchema.index({ giftRedemption: 1, type: 1 });
+pointEntrySchema.index({ avoir: 1, type: 1 });
 
 export type PointEntryType = (typeof POINT_ENTRY_TYPES)[number];
 export type PointEntry = InferSchemaType<typeof pointEntrySchema>;
@@ -29,6 +40,8 @@ export type PublicPointEntry = {
   label: string;
   invoiceId?: string;
   giftRedemptionId?: string;
+  year?: number;
+  expiresOn?: string;
   createdAt: Date;
 };
 
@@ -40,6 +53,8 @@ export function toPublicPointEntry(entry: PointEntryDocument): PublicPointEntry 
     label: entry.label,
     invoiceId: entry.invoice ? entry.invoice.toString() : undefined,
     giftRedemptionId: entry.giftRedemption ? entry.giftRedemption.toString() : undefined,
+    year: entry.year ?? undefined,
+    expiresOn: entry.expiresOn ?? undefined,
     createdAt: entry.createdAt,
   };
 }

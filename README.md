@@ -1,6 +1,6 @@
 # SIKA Portail Partenaires
 
-Partner portal for registering SIKA invoices and tracking bonus points, plus an admin workspace for approvals, clients, leaderboard, and gift catalog management.
+Partner portal for registering SIKA invoices and tracking tier-based loyalty jetons, plus an admin workspace for approvals, clients, leaderboard, and gift catalog management.
 
 ## Stack
 
@@ -40,6 +40,22 @@ Optional local MongoDB via Docker:
 ```bash
 docker compose up -d
 ```
+
+The API uses MongoDB transactions for invoice approval, point spending, and avoir processing, so `MONGODB_URI` must connect to a replica set (including local deployments). The supplied Compose configuration starts a single-node `rs0` replica set.
+
+## Loyalty setup and legacy data
+
+The four seeded products include their indicative price, coefficient, and rolls per palette. Additional products used for invoices must be configured by an admin with an indicative price, a coefficient no greater than `1.20`, and rolls per palette.
+
+Loyalty totals use progressive yearly tiers and a 4% cap on validated HT revenue. Jetons are issued into year-tagged lots, expire on December 31 of the following year, and are spent oldest first. Partners only receive jeton totals and tier/expiry information from the API.
+
+For the one-time clean-history transition, back up the database, then run the guarded cleanup against the intended database:
+
+```bash
+RESET_LEGACY_LOYALTY=true npm run migrate:reset-legacy-loyalty -w server
+```
+
+This deletes legacy invoices, point entries, and gift redemptions, and sets partner cached balances to zero. Do not run it after new loyalty lots, avoirs, or follow-up cases have been created; the script refuses that state.
 
 ## Run
 
@@ -81,5 +97,5 @@ Approving a pending signup generates a password and emails it via SMTP. If SMTP 
 
 ## Main areas
 
-- Partner: invoices, points, gifts catalog, profile
-- Admin: approve/reject accounts, list clients, leaderboard, manage gifts and ads (including image upload and hide/restore)
+- Partner: invoices, yearly palier progress, expiring jetons, avoirs, gifts catalog, profile
+- Admin: approve/reject accounts and invoices, manage avoirs/follow-up cases, configure products, list clients, leaderboard, gifts, and ads
