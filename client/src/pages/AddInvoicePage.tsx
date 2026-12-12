@@ -101,7 +101,7 @@ export function AddInvoicePage() {
   const [wizardOpen, setWizardOpen] = useState(true);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [pageStep, setPageStep] = useState<PageStep>(1);
-  const [invoiceDate, setInvoiceDate] = useState(todayDate);
+  const [invoiceDate, setInvoiceDate] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -311,7 +311,7 @@ export function AddInvoicePage() {
       setSuccess(true);
       setLines([]);
       setFiles([]);
-      setInvoiceDate(todayDate());
+      setInvoiceDate("");
       setPageStep(1);
       setWizardOpen(true);
       setDraft(emptyLineDraft());
@@ -391,8 +391,8 @@ export function AddInvoicePage() {
 
       <form onSubmit={handleFormSubmit} className="space-y-5">
         {pageStep === 1 ? (
-          <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
-            <div className="border-b border-[#6C1A1A]/10 bg-gradient-to-r from-[#6C1A1A]/5 via-white to-white px-5 py-4">
+          <section className="overflow-hidden rounded-xl border-2 border-[#6C1A1A]/50 bg-white shadow-sm">
+            <div className="border-b border-[#6C1A1A]/20 bg-gradient-to-r from-[#6C1A1A]/15 via-orange-50 to-[#D97706]/15 px-5 py-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">
                   1
@@ -597,7 +597,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={startLine}
-                      className="inline-flex h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-[#A65E00] px-4 text-sm font-semibold text-white hover:bg-[#874D00]"
                     >
                       {copy.addAnother}
                     </button>
@@ -617,8 +617,8 @@ export function AddInvoicePage() {
         ) : null}
 
         {pageStep === 2 ? (
-          <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
-            <div className="flex items-center gap-3 border-b border-[#6C1A1A]/10 bg-gradient-to-r from-[#6C1A1A]/5 via-white to-white px-5 py-4">
+          <section className="overflow-hidden rounded-xl border-2 border-[#6C1A1A]/50 bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-[#6C1A1A]/20 bg-gradient-to-r from-[#6C1A1A]/15 via-orange-50 to-[#D97706]/15 px-5 py-4">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">2</span>
               <div>
                 <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.uploadLabel}</h2>
@@ -694,8 +694,8 @@ export function AddInvoicePage() {
         ) : null}
 
         {pageStep === 3 ? (
-          <section className="overflow-hidden rounded-xl border-2 border-sika-yellow bg-white shadow-sm">
-            <div className="border-b border-[#6C1A1A]/10 bg-gradient-to-r from-[#6C1A1A]/5 via-white to-white px-5 py-4">
+          <section className="overflow-hidden rounded-xl border-2 border-[#6C1A1A]/50 bg-white shadow-sm">
+            <div className="border-b border-[#6C1A1A]/20 bg-gradient-to-r from-[#6C1A1A]/15 via-orange-50 to-[#D97706]/15 px-5 py-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">3</span>
                 <div>
@@ -712,7 +712,7 @@ export function AddInvoicePage() {
               </p>
               <div>
                 <p className="text-sm font-bold text-[#6C1A1A]">
-                  {copy.attachmentsLabel}: {files.length}
+                  {copy.attachmentsLabel}: <span className="text-black">{files.length}</span>
                 </p>
                 <ul className="mt-2 space-y-1">
                   {files.map((file, index) => (
@@ -722,6 +722,7 @@ export function AddInvoicePage() {
                   ))}
                 </ul>
               </div>
+              <p className="text-sm font-bold text-[#6C1A1A]">{copy.purchasesRegistered}</p>
               <div className="space-y-3">
                 {lines.map((line) => {
                   const product = products.find((item) => item.id === line.productId);

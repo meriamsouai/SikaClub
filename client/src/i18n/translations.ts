@@ -246,6 +246,7 @@ const fr = {
     invoiceDatePrompt: "Saisir la date de la facture à ajouter",
     attachmentsPrompt: "Ajouter la/les pièce(s) jointe(s) à votre facture (5 maximum).",
     attachmentsLabel: "Pièces jointes",
+    purchasesRegistered: "Les achats enregistrés :",
     reviewPrompt: "Vérifiez que toutes les données sont correctes avant de confirmer l’envoi.",
     confirmSubmitTitle: "Voulez-vous vraiment soumettre cette facture ?",
     confirmSubmitMessage:
