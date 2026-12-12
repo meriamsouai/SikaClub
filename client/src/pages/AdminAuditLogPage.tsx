@@ -43,8 +43,6 @@ export function AdminAuditLogPage() {
       <AdminPageHeader
         title={copy.auditLog}
         description={copy.auditLogDescription}
-        backTo="/admin"
-        backLabel={copy.backToDashboard}
       />
 
       {error ? <Alert>{error}</Alert> : null}

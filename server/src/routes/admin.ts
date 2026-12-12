@@ -14,10 +14,12 @@ import { InvoiceModel, toAdminInvoice } from "../models/Invoice";
 import { AdModel, toPublicAd } from "../models/Ad";
 import { PointEntryModel, toPublicPointEntry } from "../models/PointEntry";
 import { ProductModel, toAdminProduct } from "../models/Product";
+import { PointsLotModel } from "../models/PointsLot";
 import { isStaffRole, toPublicUser, UserModel } from "../models/User";
 import { requireAuth } from "../middleware/auth";
 import { requireAdmin, requireSuperAdmin } from "../middleware/requireAdmin";
 import { AppError } from "../middleware/errorHandler";
+import { currentTunisDate } from "../lib/points";
 import {
   adBodySchema,
   giftBodySchema,
@@ -33,6 +35,81 @@ function actorFrom(req: { authUser?: { _id: { toString(): string }; email: strin
   const user = req.authUser!;
   return { id: user._id.toString(), email: user.email, role: user.role };
 }
+
+type DashboardCountRow = { _id: string; count: number };
+
+function countForStatus(rows: DashboardCountRow[], status: string) {
+  return rows.find((row) => row._id === status)?.count ?? 0;
+}
+
+router.get(
+  "/dashboard",
+  asyncHandler(async (_req, res) => {
+    const [invoiceRows, accountRows, redemptionRows, pointRows] = await Promise.all([
+      InvoiceModel.aggregate<DashboardCountRow & { approvedAmountCents: number }>([
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            approvedAmountCents: {
+              $sum: {
+                $cond: [
+                  { $eq: ["$status", "approved"] },
+                  { $ifNull: ["$billedAmountCents", 0] },
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]),
+      UserModel.aggregate<DashboardCountRow>([
+        { $match: { role: "client" } },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      GiftRedemptionModel.aggregate<DashboardCountRow>([
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      PointsLotModel.aggregate<{ cents: number }>([
+        {
+          $match: {
+            expiresOn: { $gte: currentTunisDate() },
+            remainingPointsCents: { $gt: 0 },
+          },
+        },
+        { $group: { _id: null, cents: { $sum: "$remainingPointsCents" } } },
+      ]),
+    ]);
+
+    res.json({
+      invoices: {
+        total: invoiceRows.reduce((total, row) => total + row.count, 0),
+        pending: countForStatus(invoiceRows, "pending"),
+        approved: countForStatus(invoiceRows, "approved"),
+        rejected: countForStatus(invoiceRows, "rejected"),
+        approvedAmountCents:
+          invoiceRows.find((row) => row._id === "approved")?.approvedAmountCents ?? 0,
+      },
+      accounts: {
+        total: accountRows.reduce((total, row) => total + row.count, 0),
+        pending: countForStatus(accountRows, "pending"),
+        approved: countForStatus(accountRows, "approved"),
+        banned: countForStatus(accountRows, "banned"),
+        rejected: countForStatus(accountRows, "rejected"),
+        disabled: countForStatus(accountRows, "disabled"),
+      },
+      redemptions: {
+        total: redemptionRows.reduce((total, row) => total + row.count, 0),
+        inProgress: countForStatus(redemptionRows, "en_cours"),
+        claimed: countForStatus(redemptionRows, "claimed"),
+        cancelled: countForStatus(redemptionRows, "cancelled"),
+      },
+      points: {
+        inCirculationCents: pointRows[0]?.cents ?? 0,
+      },
+    });
+  }),
+);
 
 router.get(
   "/accounts/pending",

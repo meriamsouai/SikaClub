@@ -93,8 +93,6 @@ export function AdminStaffPage() {
       <AdminPageHeader
         title={copy.staff}
         description={copy.staffDescription}
-        backTo="/admin"
-        backLabel={copy.backToDashboard}
       />
 
       {error ? <Alert>{error}</Alert> : null}

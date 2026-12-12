@@ -101,8 +101,6 @@ export function AdminInvoicesPage() {
       <AdminPageHeader
         title={messages.admin.invoices}
         description={tab === "pending" ? messages.admin.invoicesDescription : messages.admin.invoicesHistoryDescription}
-        backTo="/admin"
-        backLabel={messages.admin.backToDashboard}
       />
 
       <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-sika-yellow/50 bg-sika-yellow-soft/70 p-1.5 shadow-sm" role="tablist">

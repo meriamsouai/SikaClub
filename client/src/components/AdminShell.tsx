@@ -27,7 +27,8 @@ export function AdminShell() {
   const [notifications, setNotifications] = useState({ pending: 0, invoices: 0, redemptions: 0 });
 
   const navItems = [
-    { to: "/admin", label: messages.admin.pending },
+    { to: "/admin", label: messages.admin.dashboard },
+    { to: "/admin/comptes-en-attente", label: messages.admin.pending },
     { to: "/admin/factures", label: messages.admin.invoices },
     { to: "/admin/echanges", label: messages.admin.redemptions },
     { to: "/admin/clients", label: messages.admin.clients },
@@ -75,7 +76,7 @@ export function AdminShell() {
   }, [location.pathname]);
 
   function notificationCount(path: string) {
-    if (path === "/admin") return notifications.pending;
+    if (path === "/admin/comptes-en-attente") return notifications.pending;
     if (path === "/admin/factures") return notifications.invoices;
     if (path === "/admin/echanges") return notifications.redemptions;
     return 0;

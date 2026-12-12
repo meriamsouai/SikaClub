@@ -59,8 +59,6 @@ export function AdminRedemptionsPage() {
       <AdminPageHeader
         title={messages.admin.redemptions}
         description={messages.admin.redemptionsDescription}
-        backTo="/admin"
-        backLabel={messages.admin.backToDashboard}
       />
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}

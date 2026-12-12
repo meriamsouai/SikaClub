@@ -104,6 +104,33 @@ export type AdminClientDetails = {
   auditEvents: AdminClientAuditEvent[];
 };
 
+export type AdminDashboardStats = {
+  invoices: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    approvedAmountCents: number;
+  };
+  accounts: {
+    total: number;
+    pending: number;
+    approved: number;
+    banned: number;
+    rejected: number;
+    disabled: number;
+  };
+  redemptions: {
+    total: number;
+    inProgress: number;
+    claimed: number;
+    cancelled: number;
+  };
+  points: {
+    inCirculationCents: number;
+  };
+};
+
 export type PointEntryType = "invoice" | "redemption" | "redemption_refund";
 
 export type PublicPointEntry = {

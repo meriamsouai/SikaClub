@@ -179,8 +179,6 @@ export function AdminGiftsPage() {
       <AdminPageHeader
         title={copy.gifts}
         description={copy.giftsDescription}
-        backTo="/admin"
-        backLabel={copy.backToDashboard}
       />
 
       <AdminPageTabs

@@ -7,6 +7,7 @@ import { AdminAdsPage } from "./pages/AdminAdsPage";
 import { AdminAuditLogPage } from "./pages/AdminAuditLogPage";
 import { AdminClientsPage } from "./pages/AdminClientsPage";
 import { AdminClientDetailPage } from "./pages/AdminClientDetailPage";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { AdminGiftsPage } from "./pages/AdminGiftsPage";
 import { AdminInvoicesPage } from "./pages/AdminInvoicesPage";
 import { AdminProductsPage } from "./pages/AdminProductsPage";
@@ -44,7 +45,8 @@ export function App() {
       </Route>
       <Route element={<AdminRoute />}>
         <Route element={<AdminShell />}>
-          <Route path="/admin" element={<AdminPendingPage />} />
+          <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/admin/comptes-en-attente" element={<AdminPendingPage />} />
           <Route path="/admin/factures" element={<AdminInvoicesPage />} />
           <Route path="/admin/produits" element={<AdminProductsPage />} />
           <Route path="/admin/echanges" element={<AdminRedemptionsPage />} />

@@ -272,8 +272,6 @@ export function AdminClientsPage() {
       <AdminPageHeader
         title={copy.clients}
         description={copy.clientsDescription}
-        backTo="/admin"
-        backLabel={copy.backToDashboard}
       />
 
       <AdminPageTabs

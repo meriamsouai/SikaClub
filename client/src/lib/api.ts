@@ -1,6 +1,7 @@
 import type {
   AdminGift,
   AdminClientDetails,
+  AdminDashboardStats,
   AdminInvoice,
   AdminProduct,
   PointsSummary,
@@ -250,6 +251,10 @@ export function rejectAccount(id: string) {
 
 export function getClients() {
   return request<{ users: PublicUser[] }>("/api/admin/clients");
+}
+
+export function getAdminDashboardStats() {
+  return request<AdminDashboardStats>("/api/admin/dashboard");
 }
 
 export function getAdminClientDetails(id: string) {

@@ -109,8 +109,6 @@ export function AdminProductsPage() {
       <AdminPageHeader
         title={copy.products}
         description={copy.productsDescription}
-        backTo="/admin"
-        backLabel={copy.backToDashboard}
       />
       {error ? <Alert>{error}</Alert> : null}
       {notice ? <Alert tone="info">{notice}</Alert> : null}

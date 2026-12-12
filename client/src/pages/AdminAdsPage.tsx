@@ -206,8 +206,6 @@ export function AdminAdsPage() {
       <AdminPageHeader
         title={copy.ads}
         description={copy.adsDescription}
-        backTo="/admin"
-        backLabel={copy.backToDashboard}
       />
 
       <AdminPageTabs
