@@ -66,7 +66,7 @@ const fr = {
     history: "Historique",
     invoices: "Factures",
     points: "Jetons",
-    addInvoice: "Ajouter une facture",
+    addInvoice: "NOUVELLE FACTURE",
     gifts: "Nos cadeaux",
     main: "Navigation principale",
     logout: "Déconnexion",
@@ -160,8 +160,7 @@ const fr = {
   },
   addInvoice: {
     eyebrow: "Nouvelle facture",
-    description:
-      "Déclarez les produits et la date de votre facture, puis téléversez le justificatif. Les jetons sont calculés après validation.",
+    description: "Les jetons sont calculés après validation.",
     catalogTitle: "Enregistrez vos achats et gagnez des récompenses",
     catalogHint: "Ajoutez chaque produit de la facture, son distributeur et la quantité achetée.",
     step1: "Produits de la facture",
@@ -169,7 +168,7 @@ const fr = {
     step3: "Soumettre la demande",
     pickProduct: "Choisissez le produit acheté",
     pickDistributor: "Choisissez le distributeur",
-    pickQuantity: "Indiquez la quantité (rouleaux)",
+    pickQuantity: "Indiquez la quantité",
     lineRecapTitle: "Récapitulatif de ce produit",
     substepProduct: "Produit",
     substepDistributor: "Distributeur",

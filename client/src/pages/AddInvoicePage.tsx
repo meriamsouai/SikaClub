@@ -128,18 +128,6 @@ export function AddInvoicePage() {
   }, [copy.loadFailed, messages]);
 
   const draftProduct = products.find((product) => product.id === draft.productId);
-  const wizardSteps = [
-    { id: "product" as const, label: copy.substepProduct },
-    { id: "distributor" as const, label: copy.substepDistributor },
-    { id: "quantity" as const, label: copy.substepQuantity },
-  ];
-  const activeWizardStep = wizardSteps.findIndex((step) => step.id === wizardStep);
-  const wizardTitle =
-    wizardStep === "product"
-      ? copy.pickProduct
-      : wizardStep === "distributor"
-        ? copy.pickDistributor
-        : copy.pickQuantity;
   const pageSteps = [
     { number: 1, label: copy.step1 },
     { number: 2, label: copy.step2 },
@@ -318,8 +306,7 @@ export function AddInvoicePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="text-center">
-        <p className="text-sm font-medium uppercase tracking-wide text-muted">{copy.eyebrow}</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.catalogTitle}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[#4D2A00] sm:text-3xl">{copy.catalogTitle}</h1>
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted">{copy.description}</p>
       </header>
 
@@ -385,49 +372,6 @@ export function AddInvoicePage() {
                   <p className="text-xs text-muted sm:text-sm">{copy.catalogHint}</p>
                 </div>
               </div>
-              {wizardOpen ? (
-                <>
-                  <p className="mt-4 text-sm font-semibold text-sika-red">{wizardTitle}</p>
-                  <ol className="mt-3 flex items-start">
-                    {wizardSteps.map((step, index) => {
-                      const done = index < activeWizardStep;
-                      const active = index === activeWizardStep;
-                      return (
-                        <li key={step.id} className="flex min-w-0 flex-1 items-start">
-                          <div className="flex w-full flex-col items-center text-center">
-                            <div className="flex w-full items-center">
-                              {index > 0 ? (
-                                <div className={`h-0.5 flex-1 ${done || active ? "bg-sika-red" : "bg-line"}`} />
-                              ) : (
-                                <div className="flex-1" />
-                              )}
-                              <span
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold ${
-                                  done
-                                    ? "border-sika-red bg-sika-red text-white"
-                                    : active
-                                      ? "border-sika-red bg-sika-yellow text-ink"
-                                      : "border-line bg-white text-muted"
-                                }`}
-                              >
-                                {done ? "✓" : index + 1}
-                              </span>
-                              {index < wizardSteps.length - 1 ? (
-                                <div className={`h-0.5 flex-1 ${done ? "bg-sika-red" : "bg-line"}`} />
-                              ) : (
-                                <div className="flex-1" />
-                              )}
-                            </div>
-                            <p className={`mt-1.5 px-1 text-[10px] font-semibold leading-tight sm:text-xs ${done || active ? "text-ink" : "text-muted"}`}>
-                              {step.label}
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </>
-              ) : null}
             </div>
 
             <div className="space-y-5 p-4 sm:p-5">
