@@ -18,6 +18,7 @@ import {
   toPublicGiftRedemption,
   type RedemptionStatus,
 } from "../models/GiftRedemption";
+import { PointFollowUpCaseModel } from "../models/PointFollowUpCase";
 import { UserModel } from "../models/User";
 import { requireAuth } from "../middleware/auth";
 import { requireAdmin } from "../middleware/requireAdmin";
@@ -72,6 +73,17 @@ router.post(
       await session.withTransaction(async () => {
         const user = await UserModel.findById(req.authUser!._id).session(session);
         if (!user) throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
+        const openFollowUp = await PointFollowUpCaseModel.exists({
+          user: user._id,
+          status: "open",
+        }).session(session);
+        if (openFollowUp) {
+          throw new AppError(
+            403,
+            "Les échanges sont temporairement indisponibles. Veuillez contacter l’administrateur.",
+            "POINT_FOLLOW_UP_OPEN",
+          );
+        }
         const currentGift = await GiftModel.findOne({ _id: gift._id, active: true }).session(session);
         if (!currentGift) throw new AppError(404, "Cadeau introuvable.", "NOT_FOUND");
         const pointsCents = currentGift.pointsRequired * 100;

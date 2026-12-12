@@ -1,8 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../lib/asyncHandler";
-import { currentTunisDate, daysUntilDate, getCurrentTier, rationalToNumber } from "../lib/points";
-import { currentPointsBalance, getYearlyWeightedRevenue } from "../lib/pointsLedger";
-import { InvoiceModel } from "../models/Invoice";
+import { calculateYearlyPoints, currentTunisDate, daysUntilDate, getCurrentTier } from "../lib/points";
+import { getYearlyPointInputs } from "../lib/pointsLedger";
 import { PointEntryModel, toPublicPointEntry } from "../models/PointEntry";
 import { PointsLotModel } from "../models/PointsLot";
 import { UserModel } from "../models/User";
@@ -14,35 +13,20 @@ const router = Router();
 async function partnerSummary(userId: NonNullable<Parameters<typeof UserModel.findById>[0]>) {
   const today = currentTunisDate();
   const year = Number(today.slice(0, 4));
-  const [lots, weightedRevenue, invoices] = await Promise.all([
+  const [lots, yearlyInputs] = await Promise.all([
     PointsLotModel.find({ user: userId, expiresOn: { $gte: today } }).sort({ year: 1 }),
-    getYearlyWeightedRevenue(userId, year),
-    InvoiceModel.find({
-      user: userId,
-      status: "approved",
-      invoiceDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
-    }).select("products"),
+    getYearlyPointInputs(userId, year),
   ]);
+  const balance = lots.reduce((sum, lot) => sum + lot.remainingPointsCents, 0) / 100;
   const expiryMap = new Map<number, number>();
   for (const lot of lots) {
     expiryMap.set(lot.year, (expiryMap.get(lot.year) ?? 0) + lot.remainingPointsCents);
   }
-  const balanceCents = lots.reduce((sum, lot) => sum + lot.remainingPointsCents, 0);
-
-  const rolls = invoices.reduce(
-    (sum, invoice) => sum + invoice.products.reduce((lineSum, line) => lineSum + line.quantity, 0),
-    0,
-  );
-  const { current, next } = getCurrentTier(weightedRevenue);
-  const weightedRevenueTnd = rationalToNumber(weightedRevenue) / 100;
-  const averageWeightedTndPerRoll =
-    rolls > 0 && weightedRevenueTnd > 0 ? weightedRevenueTnd / rolls : 120;
-  const rollsRemaining = next
-    ? Math.max(0, Math.ceil((next.thresholdTnd - weightedRevenueTnd) / averageWeightedTndPerRoll))
-    : null;
+  const yearlyPoints = calculateYearlyPoints(yearlyInputs);
+  const { current, next, rollsRemaining } = getCurrentTier(yearlyPoints.rolls);
 
   return {
-    balance: balanceCents / 100,
+    balance,
     expiryByYear: [...expiryMap.entries()]
       .sort(([left], [right]) => left - right)
       .map(([lotYear, cents]) => ({

@@ -15,7 +15,8 @@
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w server && npm run build -w client",
-    "seed": "npm run seed -w server"
+    "seed": "npm run seed -w server",
+    "migrate:roll-points": "npm run migrate:roll-points -w server"
   },
   "devDependencies": {
     "concurrently": "^10.0.5"

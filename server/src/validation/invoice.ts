@@ -15,6 +15,10 @@ export const invoiceLineSchema = z.object({
   quantityUnit: z.enum(["rouleaux", "palettes"]),
 });
 
+export const pointsPreviewSchema = z.object({
+  lines: z.array(invoiceLineSchema).min(1, "Ajoutez au moins un produit."),
+});
+
 export const createInvoiceSchema = z.object({
   invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   lines: z

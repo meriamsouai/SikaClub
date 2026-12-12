@@ -1,15 +1,15 @@
 import { useLanguage } from "../context/LanguageContext";
 
 const TIERS = [
+  "Fer",
   "Bronze",
   "Argent",
   "Or",
   "Platine",
-  "Diamant",
+  "Emerald",
+  "Diamond",
   "Elite",
-  "Elite+",
   "VIP",
-  "VIP+",
   "Titan",
   "Champion",
   "Maître",

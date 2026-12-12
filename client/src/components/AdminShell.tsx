@@ -4,7 +4,9 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { isSuperAdmin } from "../lib/roles";
 import {
+  getAdminPointFollowUpCases,
   getAdminRedemptions,
+  getPendingAvoirs,
   getPendingAccounts,
   getPendingInvoices,
 } from "../lib/api";
@@ -24,13 +26,21 @@ export function AdminShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notifications, setNotifications] = useState({ pending: 0, invoices: 0, redemptions: 0 });
+  const [notifications, setNotifications] = useState({
+    pending: 0,
+    invoices: 0,
+    avoirs: 0,
+    pointFollowUps: 0,
+    redemptions: 0,
+  });
 
   const navItems = [
     { to: "/admin", label: messages.admin.dashboard },
     { to: "/admin/compte", label: messages.admin.myAccount },
     { to: "/admin/comptes-en-attente", label: messages.admin.pending },
     { to: "/admin/factures", label: messages.admin.invoices },
+    { to: "/admin/avoirs", label: messages.admin.avoirs },
+    { to: "/admin/suivi-jetons", label: messages.admin.pointFollowUps },
     { to: "/admin/echanges", label: messages.admin.redemptions },
     { to: "/admin/clients", label: messages.admin.clients },
     { to: "/admin/produits", label: messages.admin.products },
@@ -54,13 +64,17 @@ export function AdminShell() {
       Promise.all([
         getPendingAccounts(),
         getPendingInvoices(),
+        getPendingAvoirs(),
+        getAdminPointFollowUpCases("open"),
         getAdminRedemptions(),
       ])
-      .then(([accounts, invoices, redemptions]) => {
+      .then(([accounts, invoices, avoirs, pointFollowUps, redemptions]) => {
         if (active) {
           setNotifications({
             pending: accounts.users.length,
             invoices: invoices.invoices.length,
+            avoirs: avoirs.avoirs.length,
+            pointFollowUps: pointFollowUps.cases.length,
             redemptions: redemptions.redemptions.filter((item) => item.status === "en_cours").length,
           });
         }
@@ -79,6 +93,8 @@ export function AdminShell() {
   function notificationCount(path: string) {
     if (path === "/admin/comptes-en-attente") return notifications.pending;
     if (path === "/admin/factures") return notifications.invoices;
+    if (path === "/admin/avoirs") return notifications.avoirs;
+    if (path === "/admin/suivi-jetons") return notifications.pointFollowUps;
     if (path === "/admin/echanges") return notifications.redemptions;
     return 0;
   }

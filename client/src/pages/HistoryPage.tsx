@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
+import { AvoirsPage } from "./AvoirsPage";
 import { PointsBalanceChart } from "../components/PointsBalanceChart";
 import { TierLadder } from "../components/TierLadder";
 import { useAuth } from "../context/AuthContext";
@@ -22,7 +23,7 @@ import type {
   PublicPointEntry,
 } from "../types";
 
-type HistoryTab = "factures" | "points" | "echanges";
+type HistoryTab = "factures" | "points" | "echanges" | "avoirs";
 
 function statusBulletClass(status: InvoiceStatus) {
   if (status === "approved") return "bg-emerald-500";
@@ -43,6 +44,8 @@ export function HistoryPage() {
       ? "points"
       : tabParam === "echanges"
         ? "echanges"
+        : tabParam === "avoirs"
+          ? "avoirs"
         : "factures";
 
   const [invoices, setInvoices] = useState<PublicInvoice[]>([]);
@@ -93,7 +96,9 @@ export function HistoryPage() {
       ? invoicesCopy.description
       : tab === "points"
         ? pointsCopy.description
-        : giftsCopy.redemptionsTabDescription;
+        : tab === "avoirs"
+          ? messages.avoirs.description
+          : giftsCopy.redemptionsTabDescription;
 
   return (
     <div className="space-y-6">
@@ -143,6 +148,17 @@ export function HistoryPage() {
           }`}
         >
           {giftsCopy.myRedemptions}
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("avoirs")}
+          className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+            tab === "avoirs"
+              ? "bg-[#6C1A1A] text-white"
+              : "text-muted hover:bg-canvas hover:text-[#6C1A1A]"
+          }`}
+        >
+          {messages.avoirs.tab}
         </button>
       </div>
 
@@ -403,6 +419,8 @@ export function HistoryPage() {
           )}
         </div>
       ) : null}
+
+      {tab === "avoirs" ? <AvoirsPage /> : null}
 
     </div>
   );

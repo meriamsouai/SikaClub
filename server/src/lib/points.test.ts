@@ -1,128 +1,102 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  addRationals,
-  calculateWeightedDocument,
+  calculateYearlyPoints,
   currentTunisDate,
   daysUntilDate,
   getCurrentTier,
-  grossPointsCents,
   isInvoiceSubmissionDateAllowed,
   isPointLotActive,
   lotExpiryDate,
   parseTndToCents,
   planFifoAllocations,
-  rational,
-  rationalToNumber,
-  totalPointsCents,
+  planPartialFifoDeductions,
+  planPointCaseDeductions,
+  pointsDeltaCents,
   POINTS_TIERS,
 } from "./points";
 
-const products = {
-  p36: { rolls: 1, indicativePriceCents: 11_800, coefficientBps: 10_000 },
-  p34S: { rolls: 1, indicativePriceCents: 12_000, coefficientBps: 12_000 },
-  p34MG: { rolls: 1, indicativePriceCents: 14_900, coefficientBps: 11_500 },
-};
+const p36 = { rolls: 1, jetonsPerRollTenths: 8 };
+const p34S = { rolls: 1, jetonsPerRollTenths: 10 };
+const p34M = { rolls: 1, jetonsPerRollTenths: 12 };
 
-test("single-product invoices use the configured coefficient and real billed amount", () => {
-  const p36 = calculateWeightedDocument(1_180_000, [products.p36]);
-  assert.equal(rationalToNumber(p36.k), 1);
-  assert.equal(totalPointsCents(p36.weightedRevenueCents, 1_180_000), 8_260);
-
-  const p34S = calculateWeightedDocument(24_000_000, [products.p34S]);
-  assert.equal(rationalToNumber(p34S.k), 1.2);
-  assert.equal(rationalToNumber(p34S.weightedRevenueCents) / 100, 288_000);
-  assert.equal(totalPointsCents(p34S.weightedRevenueCents, 24_000_000), 441_600);
+test("calculates the example invoice points with exact decimal rounding", () => {
+  const first = Array.from({ length: 190 }, () => p36);
+  const second = Array.from({ length: 30 }, () => p34S);
+  assert.equal(calculateYearlyPoints(first).totalPointsCents, 15_200);
+  assert.equal(pointsDeltaCents(first, second), 3_662);
+  assert.equal(calculateYearlyPoints([...first, ...second]).totalPointsCents, 18_862);
+  assert.equal(calculateYearlyPoints(Array.from({ length: 10_000 }, () => p34S)).totalPointsCents, 5_478_000);
 });
 
-test("mixed basket weights the billed amount by indicative product value", () => {
-  const weighted = calculateWeightedDocument(550_000, [
-    { rolls: 25, indicativePriceCents: 11_800, coefficientBps: 10_000 },
-    { rolls: 18, indicativePriceCents: 14_900, coefficientBps: 11_500 },
-  ]);
-  assert.ok(Math.abs(rationalToNumber(weighted.k) - 1.07143) < 0.00001);
-  assert.ok(Math.abs(rationalToNumber(weighted.weightedRevenueCents) / 100 - 5_892.87) < 0.01);
-  assert.equal(totalPointsCents(weighted.weightedRevenueCents, 550_000), 4_125);
+test("invoice order produces the same annual total and each invoice receives its cumulative delta", () => {
+  const p36Rolls = Array.from({ length: 190 }, () => p36);
+  const p34SRolls = Array.from({ length: 30 }, () => p34S);
+  assert.equal(pointsDeltaCents([], p34SRolls), 3_000);
+  assert.equal(pointsDeltaCents(p34SRolls, p36Rolls), 15_862);
+  assert.equal(calculateYearlyPoints([...p34SRolls, ...p36Rolls]).totalPointsCents, 18_862);
 });
 
-test("progressive brackets produce the specified cumulative points at every threshold", () => {
-  const cumulativePoints = [
-    0, 168, 384, 648, 1_116, 1_656, 2_268, 3_408, 4_668, 6_048, 9_108, 12_468,
-    16_068, 19_848,
-  ];
-  assert.equal(POINTS_TIERS.length, cumulativePoints.length);
-  for (let index = 0; index < POINTS_TIERS.length; index += 1) {
-    const thresholdTnd = POINTS_TIERS[index].thresholdTnd;
-    const weightedRevenueCents = BigInt(thresholdTnd) * 100n;
+test("tier boundary multiplier sums match the specification", () => {
+  const boundaries = [
+    [200, 200],
+    [400, 480],
+    [600, 840],
+    [900, 1_500],
+    [1_200, 2_280],
+    [1_500, 3_180],
+    [2_000, 4_880],
+    [2_500, 6_780],
+    [3_000, 8_980],
+    [4_000, 13_980],
+    [5_000, 19_580],
+    [6_000, 25_780],
+    [7_000, 32_580],
+  ] as const;
+  assert.equal(POINTS_TIERS.length, 14);
+  for (const [rolls, expectedMultiplierSum] of boundaries) {
     assert.equal(
-      totalPointsCents(rational(weightedRevenueCents), thresholdTnd * 100),
-      cumulativePoints[index] * 100,
-      `Unexpected total at ${thresholdTnd} TND`,
+      Number(calculateYearlyPoints(Array.from({ length: rolls }, () => p34S)).multiplierSumTenths / 10n),
+      expectedMultiplierSum,
+      `Unexpected S at ${rolls} rolls`,
     );
-    assert.equal(getCurrentTier(rational(weightedRevenueCents)).current.name, POINTS_TIERS[index].name);
+    assert.equal(calculateYearlyPoints(Array.from({ length: rolls }, () => p34S)).totalPointsCents, expectedMultiplierSum * 100);
   }
-  assert.equal(totalPointsCents(rational(5_000_000n), 10_000_000), 40_600);
+  assert.equal(calculateYearlyPoints(Array.from({ length: 10_000 }, () => p34S)).totalPointsCents, 5_478_000);
 });
 
-test("random configured baskets stay below 3.96% gross and the 4% cap", () => {
-  let seed = 0x5eed;
-  const random = (max: number) => {
-    seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
-    return seed % max;
-  };
-  for (let index = 0; index < 300; index += 1) {
-    const amountCents = 1 + random(100_000_000);
-    const basket = Array.from({ length: 1 + random(5) }, () => ({
-      rolls: 1 + random(80),
-      indicativePriceCents: 1 + random(50_000),
-      coefficientBps: 10_000 + random(2_001),
-    }));
-    const weighted = calculateWeightedDocument(amountCents, basket).weightedRevenueCents;
-    const gross = grossPointsCents(weighted);
-    assert.ok(gross.numerator * 10_000n <= BigInt(amountCents) * 396n * gross.denominator);
-    assert.ok(totalPointsCents(weighted, amountCents) <= Math.floor((amountCents * 4) / 100));
-  }
+test("tier summary reports exact rolls until the next threshold", () => {
+  assert.equal(getCurrentTier(0).current.name, "Fer");
+  assert.equal(getCurrentTier(0).rollsRemaining, 201);
+  assert.equal(getCurrentTier(200).rollsRemaining, 1);
+  assert.equal(getCurrentTier(201).current.name, "Bronze");
+  assert.equal(getCurrentTier(201).rollsRemaining, 200);
+  assert.equal(getCurrentTier(7_001).current.name, "Légende");
+  assert.equal(getCurrentTier(7_001).rollsRemaining, null);
 });
 
-test("invoice order cannot change aggregate points", () => {
-  const invoices = [
-    {
-      ...calculateWeightedDocument(1_180_000, [products.p36]),
-      billedAmountCents: 1_180_000,
-    },
-    {
-      ...calculateWeightedDocument(2_400_000, [{ ...products.p34S, rolls: 24 }]),
-      billedAmountCents: 2_400_000,
-    },
-    {
-      ...calculateWeightedDocument(550_000, [
-        { rolls: 25, indicativePriceCents: 11_800, coefficientBps: 10_000 },
-        { rolls: 18, indicativePriceCents: 14_900, coefficientBps: 11_500 },
-      ]),
-      billedAmountCents: 550_000,
-    },
+test("adding rolls cannot lower total points and a full avoir restores the prior total", () => {
+  const approved = [
+    { rolls: 250, jetonsPerRollTenths: 8 },
+    { rolls: 180, jetonsPerRollTenths: 12 },
   ];
-  const orderTotals = (order: number[]) => {
-    let weighted = rational(0n);
-    let amount = 0;
-    let credited = 0;
-    for (const index of order) {
-      const invoice = invoices[index];
-      const nextWeighted = addRationals(weighted, invoice.weightedRevenueCents);
-      const nextAmount = amount + invoice.billedAmountCents;
-      credited += totalPointsCents(nextWeighted, nextAmount) - totalPointsCents(weighted, amount);
-      weighted = nextWeighted;
-      amount = nextAmount;
-    }
-    return { weighted, amount, credited };
-  };
-  const firstOrder = orderTotals([0, 1, 2]);
-  const anotherOrder = orderTotals([2, 0, 1]);
-  assert.equal(firstOrder.credited, anotherOrder.credited);
-  assert.equal(firstOrder.credited, totalPointsCents(firstOrder.weighted, firstOrder.amount));
+  const before = calculateYearlyPoints(approved).totalPointsCents;
+  const newPurchase = { rolls: 80, jetonsPerRollTenths: 10 };
+  const withPurchase = [...approved, newPurchase];
+  const afterPurchase = calculateYearlyPoints(withPurchase).totalPointsCents;
+  assert.ok(afterPurchase >= before);
+  assert.equal(calculateYearlyPoints(withPurchase).totalPointsCents, afterPurchase);
+  const afterFullAvoir = calculateYearlyPoints([...withPurchase, { ...newPurchase, rolls: -newPurchase.rolls }]);
+  assert.equal(afterFullAvoir.totalPointsCents, before);
+  const allReturned = calculateYearlyPoints([
+    ...withPurchase,
+    ...withPurchase.map((product) => ({ ...product, rolls: -product.rolls })),
+  ]);
+  assert.equal(allReturned.totalPointsCents, 0);
+  assert.equal(allReturned.rolls, 0);
 });
 
-test("Tunis dates enforce the January 31 deadline and jeton expiry", () => {
+test("Tunis dates enforce the January deadline and lot expiry; FIFO spends oldest first", () => {
   assert.equal(currentTunisDate(new Date("2025-12-31T23:30:00.000Z")), "2026-01-01");
   assert.equal(isInvoiceSubmissionDateAllowed("2025-12-31", "2026-01-31"), true);
   assert.equal(isInvoiceSubmissionDateAllowed("2025-12-31", "2026-02-01"), false);
@@ -133,18 +107,43 @@ test("Tunis dates enforce the January 31 deadline and jeton expiry", () => {
   assert.equal(daysUntilDate("2026-12-31", "2026-12-30"), 1);
   assert.equal(daysUntilDate("2026-12-31", "2026-12-31"), 0);
   assert.equal(daysUntilDate("2026-12-31", "2027-01-01"), 0);
-});
 
-test("FIFO spends the oldest unexpired lots first and rejects insufficient balance", () => {
   const lots = [
     { year: 2024, remainingPointsCents: 2_000 },
     { year: 2025, remainingPointsCents: 3_000 },
   ];
-  const allocation = planFifoAllocations(lots, 2_500);
   assert.deepEqual(
-    allocation.map(({ lot, pointsCents }) => [lot.year, pointsCents]),
+    planFifoAllocations(lots, 2_500).map(({ lot, pointsCents }) => [lot.year, pointsCents]),
     [[2024, 2_000], [2025, 500]],
   );
   assert.throws(() => planFifoAllocations(lots, 5_001), /insufficient/);
   assert.equal(parseTndToCents("1.234"), null);
+  assert.equal(calculateYearlyPoints([p34M]).totalPointsCents, 120);
+});
+
+test("Avoir shortfalls never create negative balances and future earnings resolve cases oldest first", () => {
+  const lots = [
+    { year: 2025, remainingPointsCents: 400 },
+    { year: 2026, remainingPointsCents: 300 },
+  ];
+  const initialClawback = planPartialFifoDeductions(lots, 850);
+  assert.deepEqual(
+    initialClawback.allocations.map(({ lot, pointsCents }) => [lot.year, pointsCents]),
+    [[2025, 400], [2026, 300]],
+  );
+  assert.equal(initialClawback.shortfallPointsCents, 150);
+  assert.ok(lots.every((lot, index) => lot.remainingPointsCents - initialClawback.allocations[index].pointsCents >= 0));
+
+  const futureEarnings = planPointCaseDeductions(
+    [
+      { id: "older-case", remainingPointsCents: 150 },
+      { id: "newer-case", remainingPointsCents: 250 },
+    ],
+    300,
+  );
+  assert.deepEqual(futureEarnings.deductions, [
+    { caseId: "older-case", pointsCents: 150 },
+    { caseId: "newer-case", pointsCents: 150 },
+  ]);
+  assert.equal(futureEarnings.remainingPointsCents, 0);
 });

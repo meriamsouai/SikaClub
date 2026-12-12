@@ -2,8 +2,10 @@ import { Schema, model, type InferSchemaType, type HydratedDocument } from "mong
 
 export const POINT_ENTRY_TYPES = [
   "invoice",
+  "avoir",
   "redemption",
   "redemption_refund",
+  "case_deduction",
 ] as const;
 
 const pointEntrySchema = new Schema(
@@ -12,7 +14,9 @@ const pointEntrySchema = new Schema(
     points: { type: Number, required: true },
     type: { type: String, enum: POINT_ENTRY_TYPES, required: true },
     invoice: { type: Schema.Types.ObjectId, ref: "Invoice" },
+    avoir: { type: Schema.Types.ObjectId, ref: "Avoir" },
     giftRedemption: { type: Schema.Types.ObjectId, ref: "GiftRedemption" },
+    pointFollowUpCase: { type: Schema.Types.ObjectId, ref: "PointFollowUpCase" },
     year: { type: Number },
     expiresOn: { type: String },
     label: { type: String, required: true, trim: true, maxlength: 200 },
@@ -34,7 +38,9 @@ export type PublicPointEntry = {
   type: PointEntryType;
   label: string;
   invoiceId?: string;
+  avoirId?: string;
   giftRedemptionId?: string;
+  pointFollowUpCaseId?: string;
   year?: number;
   expiresOn?: string;
   createdAt: Date;
@@ -47,7 +53,9 @@ export function toPublicPointEntry(entry: PointEntryDocument): PublicPointEntry 
     type: entry.type,
     label: entry.label,
     invoiceId: entry.invoice ? entry.invoice.toString() : undefined,
+    avoirId: entry.avoir ? entry.avoir.toString() : undefined,
     giftRedemptionId: entry.giftRedemption ? entry.giftRedemption.toString() : undefined,
+    pointFollowUpCaseId: entry.pointFollowUpCase ? entry.pointFollowUpCase.toString() : undefined,
     year: entry.year ?? undefined,
     expiresOn: entry.expiresOn ?? undefined,
     createdAt: entry.createdAt,

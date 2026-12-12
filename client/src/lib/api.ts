@@ -4,6 +4,8 @@ import type {
   AdminDashboardStats,
   AdminInvoice,
   AdminProduct,
+  AdminPointFollowUpCase,
+  PublicAvoir,
   PointsSummary,
   PublicAd,
   PublicGift,
@@ -353,8 +355,66 @@ export function getProducts() {
   return request<{ products: PublicProduct[] }>("/api/invoices/products");
 }
 
+export function previewInvoicePoints(
+  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" }>,
+) {
+  return request<{ estimatedPoints: number }>("/api/invoices/points-preview", {
+    method: "POST",
+    body: JSON.stringify({ lines }),
+  });
+}
+
 export function getMyInvoices() {
   return request<{ invoices: PublicInvoice[] }>("/api/invoices/mine");
+}
+
+export function getMyAvoirs() {
+  return request<{ avoirs: PublicAvoir[] }>("/api/avoirs/mine");
+}
+
+export function submitAvoir(input: {
+  originalInvoiceId: string;
+  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" }>;
+  files: File[];
+}) {
+  const formData = new FormData();
+  formData.append("originalInvoiceId", input.originalInvoiceId);
+  formData.append("lines", JSON.stringify(input.lines));
+  input.files.forEach((file) => formData.append("files", file));
+  return request<{ avoir: PublicAvoir; message: string }>("/api/avoirs", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export function getPendingAvoirs() {
+  return request<{ avoirs: PublicAvoir[] }>("/api/avoirs/admin/pending");
+}
+
+export function getReviewedAvoirs() {
+  return request<{ avoirs: PublicAvoir[] }>("/api/avoirs/admin/reviewed");
+}
+
+export function reviewAvoir(id: string, decision: "approve" | "reject", note = "") {
+  return request<{ avoir: PublicAvoir; message: string }>(`/api/avoirs/admin/${id}/${decision}`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
+export function getAdminPointFollowUpCases(status: "open" | "resolved" = "open") {
+  return request<{ cases: AdminPointFollowUpCase[] }>(`/api/point-follow-up-cases?status=${status}`);
+}
+
+export function resolvePointFollowUpCase(
+  id: string,
+  resolution: "deduct" | "outside" | "waived",
+  reason = "",
+) {
+  return request<{ message: string }>(`/api/point-follow-up-cases/${id}/resolve`, {
+    method: "POST",
+    body: JSON.stringify({ resolution, reason }),
+  });
 }
 
 export function getMyPoints() {
@@ -398,8 +458,7 @@ export function createProductConfig(input: {
   reference: string;
   name: string;
   imageUrl: string;
-  indicativePriceTnd: string;
-  coefficient: string;
+  jetonsPerRoll: string;
   rollsPerPalette: string;
 }) {
   return request<{ product: AdminProduct }>("/api/admin/products", {
@@ -414,8 +473,7 @@ export function updateProductConfig(
     reference: string;
     name: string;
     imageUrl: string;
-    indicativePriceTnd: string;
-    coefficient: string;
+    jetonsPerRoll: string;
     rollsPerPalette: string;
     active: boolean;
   },

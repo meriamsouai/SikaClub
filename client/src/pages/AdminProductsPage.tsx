@@ -8,7 +8,6 @@ import {
   getAdminProducts,
   updateProductConfig,
 } from "../lib/api";
-import { formatTnd } from "../lib/format";
 import { translateError } from "../i18n/translations";
 import type { AdminProduct } from "../types";
 
@@ -16,8 +15,7 @@ type ProductForm = {
   reference: string;
   name: string;
   imageUrl: string;
-  indicativePriceTnd: string;
-  coefficient: string;
+  jetonsPerRoll: string;
   rollsPerPalette: string;
   active: boolean;
 };
@@ -26,14 +24,13 @@ const emptyForm: ProductForm = {
   reference: "",
   name: "",
   imageUrl: "",
-  indicativePriceTnd: "",
-  coefficient: "1",
+  jetonsPerRoll: "",
   rollsPerPalette: "",
   active: true,
 };
 
 export function AdminProductsPage() {
-  const { locale, messages } = useLanguage();
+  const { messages } = useLanguage();
   const copy = messages.admin;
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [form, setForm] = useState<ProductForm>(emptyForm);
@@ -66,8 +63,9 @@ export function AdminProductsPage() {
       reference: product.reference,
       name: product.name,
       imageUrl: product.imageUrl,
-      indicativePriceTnd: (product.indicativePriceCents / 100).toFixed(2),
-      coefficient: (product.coefficientBps / 10_000).toString(),
+      jetonsPerRoll: product.jetonsPerRollTenths === undefined
+        ? ""
+        : (product.jetonsPerRollTenths / 10).toFixed(1),
       rollsPerPalette: String(product.rollsPerPalette),
       active: product.active,
     });
@@ -120,11 +118,8 @@ export function AdminProductsPage() {
         <label className="text-sm font-medium">{copy.productName}
           <input required maxLength={160} className={inputClass} value={form.name} onChange={(event) => setForm((value) => ({ ...value, name: event.target.value }))} />
         </label>
-        <label className="text-sm font-medium">{copy.productPrice}
-          <input required type="number" min="0.01" step="0.01" className={inputClass} value={form.indicativePriceTnd} onChange={(event) => setForm((value) => ({ ...value, indicativePriceTnd: event.target.value }))} />
-        </label>
-        <label className="text-sm font-medium">{copy.productCoefficient}
-          <input required type="number" min="0.0001" max="1.2" step="0.0001" className={inputClass} value={form.coefficient} onChange={(event) => setForm((value) => ({ ...value, coefficient: event.target.value }))} />
+        <label className="text-sm font-medium">{copy.jetonsPerRoll}
+          <input required type="number" min="0.1" step="0.1" className={inputClass} value={form.jetonsPerRoll} onChange={(event) => setForm((value) => ({ ...value, jetonsPerRoll: event.target.value }))} />
         </label>
         <label className="text-sm font-medium">{copy.rollsPerPalette}
           <input required type="number" min="1" step="1" className={inputClass} value={form.rollsPerPalette} onChange={(event) => setForm((value) => ({ ...value, rollsPerPalette: event.target.value }))} />
@@ -157,8 +152,7 @@ export function AdminProductsPage() {
               <tr>
                 <th className="px-4 py-3">{copy.productReference}</th>
                 <th className="px-4 py-3">{copy.productName}</th>
-                <th className="px-4 py-3">{copy.productPrice}</th>
-                <th className="px-4 py-3">{copy.productCoefficient}</th>
+                <th className="px-4 py-3">{copy.jetonsPerRoll}</th>
                 <th className="px-4 py-3">{copy.rollsPerPalette}</th>
                 <th className="px-4 py-3">{copy.actions}</th>
               </tr>
@@ -177,8 +171,11 @@ export function AdminProductsPage() {
                       </span>
                     </div>
                   </td>
-                  <td className="px-3 py-2.5">{formatTnd(product.indicativePriceCents / 100, locale)}</td>
-                  <td className="px-3 py-2.5">{(product.coefficientBps / 10_000).toFixed(4)}</td>
+                  <td className="px-3 py-2.5">
+                    {product.jetonsPerRollTenths === undefined
+                      ? "—"
+                      : (product.jetonsPerRollTenths / 10).toFixed(1)}
+                  </td>
                   <td className="px-3 py-2.5">{product.rollsPerPalette}</td>
                   <td className="px-3 py-2.5">
                     <button type="button" onClick={() => edit(product)} className="font-semibold text-sika-red-dark hover:underline">

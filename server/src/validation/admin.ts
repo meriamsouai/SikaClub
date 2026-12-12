@@ -58,18 +58,12 @@ export const productConfigSchema = z.object({
   reference: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(160),
   imageUrl: z.string().trim().max(500).optional().default(""),
-  indicativePriceTnd: z
+  jetonsPerRoll: z
     .coerce.number()
     .finite()
     .positive()
-    .max(1_000_000)
-    .refine((value) => Number.isInteger(value * 100), "Le prix doit avoir au maximum deux décimales."),
-  coefficient: z
-    .coerce.number()
-    .finite()
-    .positive()
-    .max(1.2)
-    .refine((value) => Number.isInteger(value * 10_000), "Le coefficient doit avoir au maximum quatre décimales."),
+    .max(Number.MAX_SAFE_INTEGER / 10)
+    .refine((value) => Number.isSafeInteger(value * 10), "Les jetons par rouleau doivent avoir au maximum une décimale."),
   rollsPerPalette: z.coerce.number().int().min(1).max(100_000),
   active: z
     .union([z.boolean(), z.literal("true"), z.literal("false")])

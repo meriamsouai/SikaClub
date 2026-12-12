@@ -22,6 +22,7 @@ const userSchema = new Schema(
     role: { type: String, enum: USER_ROLES, default: "client", required: true },
     status: { type: String, enum: ACCOUNT_STATUSES, default: "pending", required: true },
     totalPoints: { type: Number, default: 0, min: 0, required: true },
+    pointsRevision: { type: Number, default: 0, min: 0, required: true },
   },
   { timestamps: true },
 );

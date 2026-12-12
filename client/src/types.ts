@@ -88,6 +88,44 @@ export type AdminInvoice = PublicInvoice & {
   billedAmountCents?: number;
 };
 
+export type AvoirStatus = "pending" | "approved" | "rejected";
+
+export type PublicAvoir = {
+  id: string;
+  userId: string;
+  userName?: string;
+  companyName?: string;
+  originalInvoiceId: string;
+  originalInvoiceReference?: string;
+  reference: string;
+  products: Array<{ productId: string; productName: string; productReference: string; rolls: number }>;
+  fileUrls: string[];
+  status: AvoirStatus;
+  pointsDeducted: number;
+  adminNote: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminPointFollowUpCase = {
+  id: string;
+  userId: string;
+  userName: string;
+  companyName: string;
+  avoirId: string;
+  avoirReference: string;
+  originalInvoiceId: string;
+  originalInvoiceReference: string;
+  affectedRedemptions: PublicGiftRedemption[];
+  initialShortfallPoints: number;
+  remainingPoints: number;
+  status: "open" | "resolved";
+  resolutionMethod: "pending" | "deduct" | "outside" | "waived";
+  resolutionReason: string;
+  createdAt: string;
+  resolvedAt?: string;
+};
+
 export type AdminClientAuditEvent = {
   id: string;
   actorEmail: string;
@@ -131,7 +169,7 @@ export type AdminDashboardStats = {
   };
 };
 
-export type PointEntryType = "invoice" | "redemption" | "redemption_refund";
+export type PointEntryType = "invoice" | "avoir" | "redemption" | "redemption_refund" | "case_deduction";
 
 export type PublicPointEntry = {
   id: string;
@@ -139,7 +177,9 @@ export type PublicPointEntry = {
   type: PointEntryType;
   label: string;
   invoiceId?: string;
+  avoirId?: string;
   giftRedemptionId?: string;
+  pointFollowUpCaseId?: string;
   year?: number;
   expiresOn?: string;
   createdAt: string;
@@ -154,8 +194,7 @@ export type PointsSummary = {
 };
 
 export type AdminProduct = PublicProduct & {
-  indicativePriceCents: number;
-  coefficientBps: number;
+  jetonsPerRollTenths?: number;
   active: boolean;
 };
 

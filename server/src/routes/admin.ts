@@ -790,8 +790,7 @@ router.post(
       name: parsed.data.name,
       imageUrl: parsed.data.imageUrl,
       unit: "rouleaux",
-      indicativePriceCents: Math.round(parsed.data.indicativePriceTnd * 100),
-      coefficientBps: Math.round(parsed.data.coefficient * 10_000),
+      jetonsPerRollTenths: Math.round(parsed.data.jetonsPerRoll * 10),
       rollsPerPalette: parsed.data.rollsPerPalette,
       active: parsed.data.active,
     });
@@ -823,11 +822,8 @@ router.patch(
     if (parsed.data.reference !== undefined) product.reference = parsed.data.reference;
     if (parsed.data.name !== undefined) product.name = parsed.data.name;
     if (parsed.data.imageUrl !== undefined) product.imageUrl = parsed.data.imageUrl;
-    if (parsed.data.indicativePriceTnd !== undefined) {
-      product.indicativePriceCents = Math.round(parsed.data.indicativePriceTnd * 100);
-    }
-    if (parsed.data.coefficient !== undefined) {
-      product.coefficientBps = Math.round(parsed.data.coefficient * 10_000);
+    if (parsed.data.jetonsPerRoll !== undefined) {
+      product.jetonsPerRollTenths = Math.round(parsed.data.jetonsPerRoll * 10);
     }
     if (parsed.data.rollsPerPalette !== undefined) {
       product.rollsPerPalette = parsed.data.rollsPerPalette;

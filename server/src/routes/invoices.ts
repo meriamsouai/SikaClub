@@ -1,18 +1,19 @@
 import mongoose from "mongoose";
 import { Router } from "express";
 import { asyncHandler } from "../lib/asyncHandler";
-import { recordAdminAction } from "../lib/audit";
+import { recordAdminAction, recordAdminActionInSession } from "../lib/audit";
 import {
-  addRationals,
-  calculateWeightedDocument,
   currentTunisDate,
   isInvoiceSubmissionDateAllowed,
   parseTndToCents,
-  rationalToNumber,
-  totalPointsCents,
+  pointsDeltaCents,
+  type ProductPointsInput,
 } from "../lib/points";
 import { invoiceFilePublicPath, invoiceFileUpload, MAX_INVOICE_FILES } from "../lib/invoiceUpload";
-import { getYearlyValidatedAmountCents, getYearlyWeightedRevenue, recordInvoicePoints } from "../lib/pointsLedger";
+import {
+  getYearlyPointInputs,
+  recordInvoicePoints,
+} from "../lib/pointsLedger";
 import {
   sendInvoiceDecisionEmail,
   sendInvoiceSubmittedAdminEmail,
@@ -25,7 +26,7 @@ import { UserModel } from "../models/User";
 import { requireAuth } from "../middleware/auth";
 import { requireAdmin } from "../middleware/requireAdmin";
 import { AppError } from "../middleware/errorHandler";
-import { createInvoiceSchema } from "../validation/invoice";
+import { createInvoiceSchema, pointsPreviewSchema } from "../validation/invoice";
 
 const router = Router();
 
@@ -34,42 +35,26 @@ function actorFrom(req: { authUser?: { _id: { toString(): string }; email: strin
   return { id: user._id.toString(), email: user.email, role: user.role };
 }
 
-function snapshotForInvoice(
+function snapshotPointValues(
   invoice: InvoiceDocument,
-  productsById: Map<string, { indicativePriceCents: number; coefficientBps: number }>,
-  billedAmountCents: number,
-) {
-  const productSnapshots = invoice.products.map((line) => {
+  productsById: Map<string, { rollsPerPalette: number; jetonsPerRollTenths?: number | null }>,
+): ProductPointsInput[] {
+  return invoice.products.map((line) => {
     const config = productsById.get(line.product.toString());
-    if (!config || config.indicativePriceCents <= 0 || config.coefficientBps > 12_000) {
-      throw new AppError(400, `Configuration de calcul invalide pour ${line.productName}.`, "PRODUCT_CONFIG");
+    const rollsPerPalette = line.rollsPerPalette ?? config?.rollsPerPalette;
+    const jetonsPerRollTenths = line.jetonsPerRollTenths ?? config?.jetonsPerRollTenths;
+    if (
+      !rollsPerPalette ||
+      !Number.isSafeInteger(rollsPerPalette) ||
+      !jetonsPerRollTenths ||
+      !Number.isSafeInteger(jetonsPerRollTenths)
+    ) {
+      throw new AppError(400, `Configuration de points invalide pour ${line.productName}.`, "PRODUCT_CONFIG");
     }
-    return {
-      product: line.product,
-      productName: line.productName,
-      productReference: line.productReference,
-      rolls: line.quantity,
-      indicativePriceCents: config.indicativePriceCents,
-      coefficientBps: config.coefficientBps,
-    };
+    line.rollsPerPalette = rollsPerPalette;
+    line.jetonsPerRollTenths = jetonsPerRollTenths;
+    return { rolls: line.quantity, jetonsPerRollTenths };
   });
-  const result = calculateWeightedDocument(
-    billedAmountCents,
-    productSnapshots.map(({ rolls, indicativePriceCents, coefficientBps }) => ({
-      rolls,
-      indicativePriceCents,
-      coefficientBps,
-    })),
-  );
-  return {
-    products: productSnapshots,
-    kNumerator: result.k.numerator.toString(),
-    kDenominator: result.k.denominator.toString(),
-    weightedRevenueNumerator: result.weightedRevenueCents.numerator.toString(),
-    weightedRevenueDenominator: result.weightedRevenueCents.denominator.toString(),
-    k: rationalToNumber(result.k),
-    weightedRevenueTnd: rationalToNumber(result.weightedRevenueCents) / 100,
-  };
 }
 
 router.get(
@@ -78,11 +63,51 @@ router.get(
   asyncHandler(async (_req, res) => {
     const products = await ProductModel.find({
       active: true,
-      indicativePriceCents: { $gt: 0 },
-      coefficientBps: { $gte: 0, $lte: 12_000 },
+      jetonsPerRollTenths: { $gt: 0 },
       rollsPerPalette: { $gt: 0 },
     }).sort({ name: 1 });
     res.json({ products: products.map(toPublicProduct) });
+  }),
+);
+
+router.post(
+  "/points-preview",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    if (req.authUser!.role !== "client") {
+      throw new AppError(403, "Seuls les partenaires peuvent prévisualiser leurs jetons.", "FORBIDDEN");
+    }
+    const parsed = pointsPreviewSchema.safeParse(req.body);
+    if (!parsed.success) throw new AppError(400, "Certains champs sont invalides.", "VALIDATION");
+
+    const productIds = parsed.data.lines.map((line) => line.productId);
+    const products = await ProductModel.find({
+      _id: { $in: productIds },
+      active: true,
+      jetonsPerRollTenths: { $gt: 0 },
+      rollsPerPalette: { $gt: 0 },
+    });
+    if (products.length !== new Set(productIds).size) {
+      throw new AppError(400, "Un ou plusieurs produits sont indisponibles ou non configurés.", "PRODUCT_CONFIG");
+    }
+    const productMap = new Map(products.map((product) => [product._id.toString(), product]));
+    const added = parsed.data.lines.map((line) => {
+      const product = productMap.get(line.productId);
+      if (!product?.jetonsPerRollTenths) {
+        throw new AppError(400, "Configuration de points produit invalide.", "PRODUCT_CONFIG");
+      }
+      const rolls =
+        line.quantityUnit === "palettes" ? line.quantity * product.rollsPerPalette : line.quantity;
+      if (!Number.isSafeInteger(rolls) || rolls < 1) {
+        throw new AppError(400, "La quantité convertie en rouleaux est invalide.", "VALIDATION");
+      }
+      return { rolls, jetonsPerRollTenths: product.jetonsPerRollTenths };
+    });
+    const year = Number(currentTunisDate().slice(0, 4));
+    const approvedInputs = await getYearlyPointInputs(req.authUser!._id, year);
+    res.json({
+      estimatedPoints: pointsDeltaCents(approvedInputs, added) / 100,
+    });
   }),
 );
 
@@ -119,8 +144,7 @@ router.post(
     const products = await ProductModel.find({
       _id: { $in: productIds },
       active: true,
-      indicativePriceCents: { $gt: 0 },
-      coefficientBps: { $gte: 0, $lte: 12_000 },
+      jetonsPerRollTenths: { $gt: 0 },
       rollsPerPalette: { $gt: 0 },
     });
     if (products.length !== new Set(productIds).size) {
@@ -141,6 +165,8 @@ router.post(
         productReference: product.reference,
         distributor: line.distributor,
         quantity: quantityRolls,
+        rollsPerPalette: product.rollsPerPalette,
+        jetonsPerRollTenths: product.jetonsPerRollTenths,
       };
     });
 
@@ -272,50 +298,47 @@ router.post(
         }
         invoice.invoiceDate = invoiceDate;
 
-        const user = await UserModel.findById(invoice.user).session(session);
+        const user = await UserModel.findOneAndUpdate(
+          { _id: invoice.user },
+          { $inc: { pointsRevision: 1 } },
+          { new: true, session },
+        );
         if (!user) throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
         const productIds = invoice.products.map((line) => line.product);
         const configuredProducts = await ProductModel.find({ _id: { $in: productIds } }).session(session);
-        const configById = new Map(
-          configuredProducts.map((product) => [
-            product._id.toString(),
-            {
-              indicativePriceCents: product.indicativePriceCents,
-              coefficientBps: product.coefficientBps,
-            },
-          ]),
-        );
-        const snapshot = snapshotForInvoice(invoice, configById, billedAmountCents);
+        const configById = new Map(configuredProducts.map((product) => [product._id.toString(), product]));
+        const invoiceInputs = snapshotPointValues(invoice, configById);
         const year = Number(invoice.invoiceDate.slice(0, 4));
-        const oldWeightedRevenue = await getYearlyWeightedRevenue(user._id, year, session);
-        const oldValidatedAmount = await getYearlyValidatedAmountCents(user._id, year, session);
-        const newWeightedRevenue = addRationals(oldWeightedRevenue, {
-          numerator: BigInt(snapshot.weightedRevenueNumerator),
-          denominator: BigInt(snapshot.weightedRevenueDenominator),
-        });
-        const previousTotal = totalPointsCents(oldWeightedRevenue, oldValidatedAmount);
-        const nextTotal = totalPointsCents(
-          newWeightedRevenue,
-          oldValidatedAmount + billedAmountCents,
-        );
-        awardedPoints = Math.max(0, nextTotal - previousTotal) / 100;
+        const previousInputs = await getYearlyPointInputs(user._id, year, session);
+        const awardedPointsCents = pointsDeltaCents(previousInputs, invoiceInputs);
+        awardedPoints = awardedPointsCents / 100;
 
         invoice.status = "approved";
         invoice.billedAmountCents = billedAmountCents;
-        invoice.set("calculationSnapshot", snapshot);
         invoice.pointsAwarded = awardedPoints;
         invoice.adminNote = typeof req.body?.note === "string" ? req.body.note.trim() : "";
         await invoice.save({ session });
 
-        if (nextTotal > previousTotal) {
-          await recordInvoicePoints({
+        if (awardedPointsCents > 0) {
+          const pointRecord = await recordInvoicePoints({
             userId: user._id,
             invoiceId: invoice._id,
             year,
-            pointsCents: nextTotal - previousTotal,
+            pointsCents: awardedPointsCents,
             label: invoice.products.map((line) => line.productName).join(", ") || "Facture approuvée",
             session,
           });
+          for (const deduction of pointRecord.caseDeductions) {
+            await recordAdminActionInSession({
+              actor: actorFrom(req),
+              action: "point_follow_up.auto_deduct",
+              targetType: "point_follow_up_case",
+              targetId: deduction.caseId,
+              summary: `Déduction automatique de ${deduction.pointsCents / 100} jetons sur les gains d’une facture.`,
+              metadata: { invoiceId: invoice._id.toString(), pointsCents: deduction.pointsCents },
+              session,
+            });
+          }
         }
       });
     } finally {

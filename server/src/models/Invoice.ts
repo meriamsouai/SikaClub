@@ -1,5 +1,4 @@
 import { Schema, model, type InferSchemaType, type HydratedDocument } from "mongoose";
-import type { Rational } from "../lib/points";
 
 export const INVOICE_STATUSES = ["pending", "approved", "rejected"] as const;
 
@@ -10,6 +9,8 @@ const invoiceLineSchema = new Schema(
     productReference: { type: String, required: true, trim: true },
     distributor: { type: String, required: true, trim: true, maxlength: 120 },
     quantity: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    rollsPerPalette: { type: Number, min: 1, validate: Number.isInteger },
+    jetonsPerRollTenths: { type: Number, min: 1, validate: Number.isInteger },
   },
   { _id: false },
 );
@@ -52,6 +53,7 @@ const invoiceSchema = new Schema(
     fileUrl: { type: String, required: true, trim: true },
     fileUrls: { type: [String], required: true, default: [] },
     status: { type: String, enum: INVOICE_STATUSES, default: "pending", required: true },
+    avoirRevision: { type: Number, default: 0, min: 0, required: true },
     billedAmountCents: { type: Number, min: 0 },
     pointsAwarded: { type: Number, default: 0, min: 0, required: true },
     calculationSnapshot: { type: calculationSnapshotSchema },
@@ -68,23 +70,6 @@ invoiceSchema.index({ status: 1, createdAt: -1 });
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export type Invoice = InferSchemaType<typeof invoiceSchema>;
 export type InvoiceDocument = HydratedDocument<Invoice>;
-
-export type InvoiceCalculationSnapshot = {
-  products: Array<{
-    product: unknown;
-    productName: string;
-    productReference: string;
-    rolls: number;
-    indicativePriceCents: number;
-    coefficientBps: number;
-  }>;
-  kNumerator: string;
-  kDenominator: string;
-  weightedRevenueNumerator: string;
-  weightedRevenueDenominator: string;
-  k: number;
-  weightedRevenueTnd: number;
-};
 
 export type PublicInvoice = {
   id: string;
@@ -113,7 +98,6 @@ export type PublicInvoice = {
 
 export type AdminInvoice = PublicInvoice & {
   billedAmountCents?: number;
-  calculationSnapshot?: InvoiceCalculationSnapshot;
 };
 
 export function toPublicInvoice(
@@ -162,12 +146,7 @@ export function toAdminInvoice(
   return {
     ...toPublicInvoice(invoice, user),
     billedAmountCents: invoice.billedAmountCents ?? undefined,
-    calculationSnapshot: invoice.calculationSnapshot as InvoiceCalculationSnapshot | undefined,
   };
-}
-
-export function snapshotRational(numerator: string, denominator: string): Rational {
-  return { numerator: BigInt(numerator), denominator: BigInt(denominator) };
 }
 
 export const InvoiceModel = model("Invoice", invoiceSchema);

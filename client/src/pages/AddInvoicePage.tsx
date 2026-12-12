@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useLanguage } from "../context/LanguageContext";
-import { ApiError, getProducts, submitInvoice } from "../lib/api";
+import { ApiError, getProducts, previewInvoicePoints, submitInvoice } from "../lib/api";
+import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
 import { DISTRIBUTORS } from "../data/distributors";
 import type { PublicProduct } from "../types";
@@ -106,7 +107,7 @@ function SelectedFilePreview({ file }: { file: File }) {
 }
 
 export function AddInvoicePage() {
-  const { messages } = useLanguage();
+  const { locale, messages } = useLanguage();
   const copy = messages.addInvoice;
   const [products, setProducts] = useState<PublicProduct[]>([]);
   const [lines, setLines] = useState<InvoiceLineDraft[]>([]);
@@ -122,6 +123,10 @@ export function AddInvoicePage() {
   const [success, setSuccess] = useState(false);
   const [lineToRemove, setLineToRemove] = useState<InvoiceLineDraft | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [estimatedPoints, setEstimatedPoints] = useState<number | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewRetry, setPreviewRetry] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -142,6 +147,45 @@ export function AddInvoicePage() {
       active = false;
     };
   }, [copy.loadFailed, messages]);
+
+  useEffect(() => {
+    if (pageStep !== 2 || lines.length === 0) {
+      setEstimatedPoints(null);
+      setPreviewError(null);
+      return;
+    }
+
+    let active = true;
+    setEstimatedPoints(null);
+    setPreviewError(null);
+    setPreviewLoading(true);
+    previewInvoicePoints(
+      lines.map(({ productId, quantity, quantityUnit }) => ({
+        productId,
+        quantity: Number(quantity),
+        quantityUnit,
+      })),
+    )
+      .then(({ estimatedPoints: estimate }) => {
+        if (active) setEstimatedPoints(estimate);
+      })
+      .catch((err) => {
+        if (active) {
+          setPreviewError(
+            err instanceof ApiError
+              ? translateError(err.code, err.message, messages)
+              : copy.previewFailed,
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setPreviewLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [copy.previewFailed, lines, messages, pageStep, previewRetry]);
 
   const draftProduct = products.find((product) => product.id === draft.productId);
   const wizardTitle =
@@ -278,7 +322,7 @@ export function AddInvoicePage() {
       return;
     }
     if (pageStep === 2) {
-      if (lines.length === 0 || files.length === 0) {
+      if (lines.length === 0 || files.length === 0 || estimatedPoints === null) {
         setError(files.length === 0 ? copy.needFile : copy.needProduct);
         return;
       }
@@ -288,8 +332,8 @@ export function AddInvoicePage() {
 
   async function submitInvoiceAfterConfirmation() {
     clearNotice();
-    if (lines.length === 0 || files.length === 0) {
-      setError(files.length === 0 ? copy.needFile : copy.needProduct);
+    if (lines.length === 0 || files.length === 0 || estimatedPoints === null) {
+      setError(files.length === 0 ? copy.needFile : estimatedPoints === null ? copy.previewFailed : copy.needProduct);
       return;
     }
     const body = new FormData();
@@ -311,6 +355,7 @@ export function AddInvoicePage() {
       setSuccess(true);
       setLines([]);
       setFiles([]);
+      setEstimatedPoints(null);
       setPageStep(1);
       setWizardOpen(true);
       setDraft(emptyLineDraft());
@@ -688,6 +733,29 @@ export function AddInvoicePage() {
                   </ul>
                 ) : null}
               </div>
+              <div className="rounded-lg border border-[#6C1A1A]/20 bg-[#F1E2D1]/40 px-4 py-3">
+                <p className="text-sm font-semibold text-[#6C1A1A]">{copy.estimatedPoints}</p>
+                {previewLoading ? (
+                  <p className="mt-1 text-sm text-muted">{messages.nav.loading}</p>
+                ) : estimatedPoints !== null ? (
+                  <p className="mt-1 text-xl font-bold tabular-nums text-ink">
+                    {formatPoints(estimatedPoints, locale)} {messages.points.eyebrow.toLowerCase()}
+                  </p>
+                ) : null}
+                <p className="mt-1 text-xs leading-5 text-muted">{copy.estimatedHint}</p>
+                {previewError ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <p className="text-sm text-red-700">{previewError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewRetry((current) => current + 1)}
+                      className="text-sm font-semibold text-[#6C1A1A] underline"
+                    >
+                      {copy.retryEstimate}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
               <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
                   type="button"
@@ -701,7 +769,7 @@ export function AddInvoicePage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting || loading}
+                  disabled={submitting || loading || previewLoading || estimatedPoints === null}
                   className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-6 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}

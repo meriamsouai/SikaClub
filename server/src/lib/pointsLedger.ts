@@ -1,14 +1,20 @@
 import type { ClientSession, Types } from "mongoose";
 import {
+  type ProductPointsInput,
   currentTunisDate,
   isPointLotActive,
   lotExpiryDate,
+  planPartialFifoDeductions,
+  planPointCaseDeductions,
   planFifoAllocations,
 } from "./points";
 import { GiftRedemptionModel } from "../models/GiftRedemption";
+import { AvoirModel } from "../models/Avoir";
 import { InvoiceModel } from "../models/Invoice";
 import { PointEntryModel } from "../models/PointEntry";
+import { PointFollowUpCaseModel } from "../models/PointFollowUpCase";
 import { PointsLotModel } from "../models/PointsLot";
+import { ProductModel } from "../models/Product";
 import { UserModel } from "../models/User";
 
 type UserId = Types.ObjectId;
@@ -92,7 +98,7 @@ export async function recordInvoicePoints(input: {
   session: ClientSession;
 }) {
   const existing = await PointsLotModel.findOne({ invoice: input.invoiceId }).session(input.session);
-  if (existing) return existing;
+  if (existing) return { lot: existing, caseDeductions: [] as Array<{ caseId: string; pointsCents: number }> };
   const expiry = lotExpiryDate(input.year);
 
   const [lot] = await PointsLotModel.create(
@@ -123,8 +129,164 @@ export async function recordInvoicePoints(input: {
     ],
     { session: input.session },
   );
+  const caseDeductions = await applyCaseDeductionsToLot({
+    userId: input.userId,
+    lot,
+    session: input.session,
+  });
   await refreshCachedPointsBalance(input.userId, input.session);
-  return lot;
+  return { lot, caseDeductions };
+}
+
+async function applyCaseDeductionsToLot(input: {
+  userId: UserId;
+  lot: InstanceType<typeof PointsLotModel>;
+  session: ClientSession;
+}) {
+  const cases = await PointFollowUpCaseModel.find({
+    user: input.userId,
+    status: "open",
+    resolutionMethod: "deduct",
+    remainingPointsCents: { $gt: 0 },
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .session(input.session);
+  const caseById = new Map(cases.map((pointCase) => [pointCase._id.toString(), pointCase]));
+  const planned = planPointCaseDeductions(
+    cases.map((pointCase) => ({
+      id: pointCase._id.toString(),
+      remainingPointsCents: pointCase.remainingPointsCents,
+    })),
+    input.lot.remainingPointsCents,
+  );
+  for (const deduction of planned.deductions) {
+    const pointCase = caseById.get(deduction.caseId);
+    if (!pointCase) throw new Error("A point follow-up case disappeared during deduction.");
+    const pointsCents = deduction.pointsCents;
+    pointCase.remainingPointsCents -= pointsCents;
+    if (pointCase.remainingPointsCents === 0) {
+      pointCase.status = "resolved";
+      pointCase.resolvedAt = new Date();
+    }
+    await pointCase.save({ session: input.session });
+    await PointEntryModel.create(
+      [
+        {
+          user: input.userId,
+          points: -pointsCents / 100,
+          type: "case_deduction",
+          invoice: input.lot.invoice,
+          pointFollowUpCase: pointCase._id,
+          year: input.lot.year,
+          expiresOn: input.lot.expiresOn,
+          label: `Déduction automatique — dossier ${pointCase._id.toString()}`,
+        },
+      ],
+      { session: input.session },
+    );
+  }
+  const deductions = planned.deductions;
+  const deductedPointsCents = input.lot.remainingPointsCents - planned.remainingPointsCents;
+  if (deductedPointsCents > 0) {
+    input.lot.remainingPointsCents = planned.remainingPointsCents;
+    input.lot.clawedBackPointsCents += deductedPointsCents;
+    await input.lot.save({ session: input.session });
+  }
+  return deductions;
+}
+
+export async function clawBackPointsFromLots(input: {
+  userId: UserId;
+  year: number;
+  avoirId: Types.ObjectId;
+  pointsCents: number;
+  session: ClientSession;
+}) {
+  const today = currentTunisDate();
+  const lots = await PointsLotModel.find({
+    user: input.userId,
+    $or: [{ expiresOn: { $gte: today } }, { year: input.year }],
+  })
+    .sort({ year: 1, createdAt: 1, _id: 1 })
+    .session(input.session);
+  lots.sort((left, right) => {
+    const leftPriority = left.year === input.year ? 0 : 1;
+    const rightPriority = right.year === input.year ? 0 : 1;
+    return leftPriority - rightPriority || left.year - right.year ||
+      left.createdAt.getTime() - right.createdAt.getTime() || left._id.toString().localeCompare(right._id.toString());
+  });
+
+  const planned = planPartialFifoDeductions(lots, input.pointsCents);
+  for (const allocation of planned.allocations) {
+    const lot = allocation.lot;
+    const pointsCents = allocation.pointsCents;
+    lot.remainingPointsCents -= pointsCents;
+    lot.clawedBackPointsCents += pointsCents;
+    await lot.save({ session: input.session });
+  }
+  const deductedPointsCents = input.pointsCents - planned.shortfallPointsCents;
+  if (deductedPointsCents > 0) {
+    await PointEntryModel.create(
+      [
+        {
+          user: input.userId,
+          points: -deductedPointsCents / 100,
+          type: "avoir",
+          avoir: input.avoirId,
+          year: input.year,
+          label: "Déduction de jetons après validation d’un avoir",
+        },
+      ],
+      { session: input.session },
+    );
+  }
+  await refreshCachedPointsBalance(input.userId, input.session);
+  return {
+    deductedPointsCents,
+    shortfallPointsCents: planned.shortfallPointsCents,
+    allocations: planned.allocations.map(({ lot, pointsCents }) => ({ lot: lot._id, pointsCents })),
+  };
+}
+
+export async function deductOpenCaseFromAvailableLots(input: {
+  pointCase: InstanceType<typeof PointFollowUpCaseModel>;
+  session: ClientSession;
+}) {
+  const lots = await activePointLots(input.pointCase.user, input.session);
+  const planned = planPartialFifoDeductions(lots, input.pointCase.remainingPointsCents);
+  for (const allocation of planned.allocations) {
+    const lot = allocation.lot;
+    const pointsCents = allocation.pointsCents;
+    lot.remainingPointsCents -= pointsCents;
+    lot.clawedBackPointsCents += pointsCents;
+    await lot.save({ session: input.session });
+    await PointEntryModel.create(
+      [
+        {
+          user: input.pointCase.user,
+          points: -pointsCents / 100,
+          type: "case_deduction",
+          pointFollowUpCase: input.pointCase._id,
+          invoice: lot.invoice,
+          year: lot.year,
+          expiresOn: lot.expiresOn,
+          label: `Déduction de jetons — dossier ${input.pointCase._id.toString()}`,
+        },
+      ],
+      { session: input.session },
+    );
+  }
+  input.pointCase.remainingPointsCents = planned.shortfallPointsCents;
+  if (planned.shortfallPointsCents === 0) {
+    input.pointCase.status = "resolved";
+    input.pointCase.resolvedAt = new Date();
+  }
+  await input.pointCase.save({ session: input.session });
+  await refreshCachedPointsBalance(input.pointCase.user, input.session);
+  return {
+    deductions: planned.allocations.map(({ lot, pointsCents }) => ({ lot: lot._id, pointsCents })),
+    remainingPointsCents: planned.shortfallPointsCents,
+  };
 }
 
 export async function recordRedemptionDebit(input: {
@@ -169,7 +331,7 @@ export async function recordRedemptionRefund(input: {
   );
 }
 
-export async function getYearlyWeightedRevenue(userId: UserId, year: number, session?: ClientSession) {
+export async function getYearlyPointInputs(userId: UserId, year: number, session?: ClientSession): Promise<ProductPointsInput[]> {
   let invoiceQuery = InvoiceModel.find({
     user: userId,
     status: "approved",
@@ -177,42 +339,42 @@ export async function getYearlyWeightedRevenue(userId: UserId, year: number, ses
   });
   if (session) invoiceQuery = invoiceQuery.session(session);
   const invoices = await invoiceQuery;
-  const yearlyInvoices = invoices.filter((invoice) => invoice.invoiceDate.startsWith(`${year}-`));
-  let weightedRevenue = { numerator: 0n, denominator: 1n };
-  for (const invoice of yearlyInvoices) {
-    if (!invoice.calculationSnapshot) continue;
-    const { weightedRevenueNumerator, weightedRevenueDenominator } = invoice.calculationSnapshot;
-    weightedRevenue = addRational(weightedRevenue, BigInt(weightedRevenueNumerator), BigInt(weightedRevenueDenominator));
-  }
-  return weightedRevenue;
-}
-
-function addRational(
-  current: { numerator: bigint; denominator: bigint },
-  numerator: bigint,
-  denominator: bigint,
-) {
-  const nextNumerator = current.numerator * denominator + numerator * current.denominator;
-  const nextDenominator = current.denominator * denominator;
-  const gcd = (left: bigint, right: bigint): bigint => {
-    let a = left < 0n ? -left : left;
-    let b = right < 0n ? -right : right;
-    while (b !== 0n) [a, b] = [b, a % b];
-    return a || 1n;
-  };
-  const divisor = gcd(nextNumerator, nextDenominator);
-  return { numerator: nextNumerator / divisor, denominator: nextDenominator / divisor };
-}
-
-export async function getYearlyValidatedAmountCents(userId: UserId, year: number, session?: ClientSession) {
-  let invoicesQuery = InvoiceModel.find({
+  const avoirQuery = AvoirModel.find({
     user: userId,
     status: "approved",
-    invoiceDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
-  }).select("billedAmountCents");
-  if (session) invoicesQuery = invoicesQuery.session(session);
-  const invoices = await invoicesQuery;
-  return invoices.reduce((sum, invoice) => sum + (invoice.billedAmountCents ?? 0), 0);
+    originalInvoice: { $in: invoices.map((invoice) => invoice._id) },
+  });
+  if (session) avoirQuery.session(session);
+  const avoirs = await avoirQuery;
+  const missingRateIds = invoices.flatMap((invoice) =>
+    invoice.products
+      .filter((line) => line.jetonsPerRollTenths === undefined)
+      .map((line) => line.product),
+  );
+  const productsQuery = ProductModel.find({ _id: { $in: missingRateIds } }).select("jetonsPerRollTenths");
+  if (session) productsQuery.session(session);
+  const productRates = new Map(
+    (await productsQuery).map((product) => [product._id.toString(), product.jetonsPerRollTenths]),
+  );
+
+  const invoiceInputs = invoices.flatMap((invoice) =>
+    invoice.products.map((line) => {
+      const rate = line.jetonsPerRollTenths ?? productRates.get(line.product.toString());
+      if (!rate || !Number.isSafeInteger(rate)) {
+        throw new Error(`Missing jetons-per-roll snapshot for product ${line.productReference}.`);
+      }
+      return { rolls: line.quantity, jetonsPerRollTenths: rate };
+    }),
+  );
+  return [
+    ...invoiceInputs,
+    ...avoirs.flatMap((avoir) =>
+      avoir.products.map((line) => ({
+        rolls: -line.rolls,
+        jetonsPerRollTenths: line.jetonsPerRollTenths,
+      })),
+    ),
+  ];
 }
 
 export async function lifetimePointsByUserIds(userIds: UserId[]): Promise<Map<string, number>> {

@@ -5,6 +5,7 @@ import { AdminRoute, GuestRoute, ProtectedRoute } from "./components/RouteGuards
 import { AddInvoicePage } from "./pages/AddInvoicePage";
 import { AdminAdsPage } from "./pages/AdminAdsPage";
 import { AdminAccountPage } from "./pages/AdminAccountPage";
+import { AdminAvoirsPage } from "./pages/AdminAvoirsPage";
 import { AdminAuditLogPage } from "./pages/AdminAuditLogPage";
 import { AdminClientsPage } from "./pages/AdminClientsPage";
 import { AdminClientDetailPage } from "./pages/AdminClientDetailPage";
@@ -13,6 +14,7 @@ import { AdminGiftsPage } from "./pages/AdminGiftsPage";
 import { AdminInvoicesPage } from "./pages/AdminInvoicesPage";
 import { AdminProductsPage } from "./pages/AdminProductsPage";
 import { AdminPendingPage } from "./pages/AdminPendingPage";
+import { AdminPointFollowUpCasesPage } from "./pages/AdminPointFollowUpCasesPage";
 import { AdminRedemptionsPage } from "./pages/AdminRedemptionsPage";
 import { AdminStaffPage } from "./pages/AdminStaffPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -50,6 +52,8 @@ export function App() {
           <Route path="/admin/compte" element={<AdminAccountPage />} />
           <Route path="/admin/comptes-en-attente" element={<AdminPendingPage />} />
           <Route path="/admin/factures" element={<AdminInvoicesPage />} />
+          <Route path="/admin/avoirs" element={<AdminAvoirsPage />} />
+          <Route path="/admin/suivi-jetons" element={<AdminPointFollowUpCasesPage />} />
           <Route path="/admin/produits" element={<AdminProductsPage />} />
           <Route path="/admin/echanges" element={<AdminRedemptionsPage />} />
           <Route path="/admin/clients" element={<AdminClientsPage />} />

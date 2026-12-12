@@ -6,9 +6,10 @@ const productSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 160 },
     imageUrl: { type: String, trim: true, default: "" },
     unit: { type: String, required: true, trim: true, maxlength: 32, default: "rouleaux" },
-    indicativePriceCents: { type: Number, required: true, min: 1 },
-    coefficientBps: { type: Number, required: true, min: 0, max: 12_000 },
+    indicativePriceCents: { type: Number, min: 1 },
+    coefficientBps: { type: Number, min: 0, max: 12_000 },
     rollsPerPalette: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    jetonsPerRollTenths: { type: Number, min: 1, validate: Number.isInteger },
     active: { type: Boolean, default: true, required: true },
   },
   { timestamps: true },
@@ -27,8 +28,7 @@ export type PublicProduct = {
 };
 
 export type AdminProduct = PublicProduct & {
-  indicativePriceCents: number;
-  coefficientBps: number;
+  jetonsPerRollTenths?: number;
   active: boolean;
 };
 
@@ -50,8 +50,7 @@ export function toPublicProduct(product: ProductDocument): PublicProduct {
 export function toAdminProduct(product: ProductDocument): AdminProduct {
   return {
     ...publicProductFields(product),
-    indicativePriceCents: product.indicativePriceCents,
-    coefficientBps: product.coefficientBps,
+    jetonsPerRollTenths: product.jetonsPerRollTenths ?? undefined,
     active: product.active,
   };
 }

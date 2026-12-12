@@ -26,7 +26,7 @@ export async function nextInvoiceReference(now = new Date()): Promise<string> {
 }
 
 /** CAD-YYYY-##### e.g. CAD-2026-00001. Sequence resets each calendar year. */
-export async function nextSequentialReference(prefix: "CAD"): Promise<string> {
+export async function nextSequentialReference(prefix: "CAD" | "AVOIR"): Promise<string> {
   const year = new Date().getFullYear();
   const key = `${prefix}-${year}`;
   const doc = await CounterModel.findOneAndUpdate(
