@@ -516,7 +516,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={goBackInWizard}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
+                      className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DCC3AA] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                     >
                       {copy.back}
                     </button>
@@ -524,7 +524,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={cancelLine}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
+                      className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DCC3AA] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                     >
                       {copy.cancel}
                     </button>
@@ -587,7 +587,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={startLine}
-                      className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-[#DCC3AA] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                     >
                       {copy.addAnother}
                     </button>
@@ -695,7 +695,7 @@ export function AddInvoicePage() {
                     setPageStep(1);
                     setError(null);
                   }}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#D7B3A3] to-[#E4C28F] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#DCC3AA] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                 >
                   {copy.backToProducts}
                 </button>
