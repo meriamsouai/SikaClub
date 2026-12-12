@@ -105,16 +105,16 @@ export function AdminShell() {
     <div className="flex min-h-screen flex-col bg-gradient-to-br from-sika-yellow-soft/50 via-canvas to-white">
       <div className="h-1 shrink-0 bg-sika-yellow" />
       <div className="flex flex-1">
-        <aside className="group relative z-20 hidden w-16 shrink-0 lg:block">
-          <div className="absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden border-r border-sika-yellow/60 bg-gradient-to-b from-sika-yellow-soft via-white to-white transition-[width,box-shadow] duration-200 ease-out group-hover:w-64 group-hover:shadow-lg">
+        <aside className="relative z-20 hidden w-64 shrink-0 lg:block">
+          <div className="absolute inset-y-0 left-0 flex w-64 flex-col overflow-hidden border-r border-sika-yellow/60 bg-gradient-to-b from-sika-yellow-soft via-white to-white shadow-sm">
             <div className="flex items-center border-b border-sika-yellow/40 px-3 py-4">
               <img
                 src="/images/logo-club.png"
                 alt={messages.meta.title}
-                className="h-10 w-10 shrink-0 object-contain group-hover:h-auto group-hover:w-24"
+                className="h-auto w-24 shrink-0 object-contain"
               />
             </div>
-            <p className="hidden px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted group-hover:block">
+            <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">
               {messages.admin.workspace}
             </p>
             <nav className="flex-1 space-y-1 overflow-hidden px-2 py-4" aria-label={messages.nav.main}>
@@ -124,12 +124,9 @@ export function AdminShell() {
                   to={item.to}
                   end={item.to === "/admin"}
                   title={item.label}
-                  className={({ isActive }) => `${navClass(isActive)} px-2 group-hover:px-4`}
+                  className={({ isActive }) => `${navClass(isActive)} px-4`}
                 >
-                  <span className="mx-auto flex h-7 w-7 shrink-0 items-center justify-center rounded bg-sika-yellow-soft text-xs font-bold uppercase text-sika-red-dark group-hover:hidden">
-                    {item.label.trim().charAt(0)}
-                  </span>
-                  <span className="hidden group-hover:inline">{renderNavLabel(item)}</span>
+                  {renderNavLabel(item)}
                 </NavLink>
               ))}
             </nav>
