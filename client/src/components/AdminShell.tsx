@@ -13,8 +13,8 @@ import { AuthFooter } from "./AuthFooter";
 function navClass(isActive: boolean) {
   return `flex items-center gap-3 whitespace-nowrap border-l-2 py-2.5 text-sm font-medium transition-colors ${
     isActive
-      ? "border-[#4D2A00] bg-[#4D2A00]/5 text-[#4D2A00]"
-      : "border-transparent text-muted hover:bg-[#4D2A00]/5 hover:text-[#4D2A00]"
+      ? "border-[#6C1A1A] bg-[#6C1A1A]/5 text-[#6C1A1A]"
+      : "border-transparent text-muted hover:bg-[#6C1A1A]/5 hover:text-[#6C1A1A]"
   }`;
 }
 
@@ -146,7 +146,7 @@ export function AdminShell() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="inline-flex flex-col items-center gap-0.5 text-[#4D2A00] hover:opacity-80"
+                className="inline-flex flex-col items-center gap-0.5 text-[#6C1A1A] hover:opacity-80"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
                   <path

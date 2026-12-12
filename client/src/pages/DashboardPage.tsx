@@ -96,7 +96,7 @@ export function DashboardPage() {
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-line bg-slate-50 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#4D2A00] text-sm font-bold uppercase text-white">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold uppercase text-white">
               {user.firstName.slice(0, 1)}{user.surname.slice(0, 1)}
             </span>
             <div className="min-w-0">
@@ -108,7 +108,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={startEditing}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#4D2A00]/20 bg-white px-4 text-sm font-semibold text-[#4D2A00] shadow-sm transition hover:bg-[#4D2A00]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D2A00]/30"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#6C1A1A]/20 bg-white px-4 text-sm font-semibold text-[#6C1A1A] shadow-sm transition hover:bg-[#6C1A1A]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C1A1A]/30"
             >
               {messages.dashboard.editProfile}
             </button>
@@ -187,7 +187,7 @@ export function DashboardPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? messages.dashboard.savingProfile : messages.dashboard.saveProfile}
                 </button>

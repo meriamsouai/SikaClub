@@ -148,7 +148,7 @@ export function SignupPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="!mt-5 inline-flex h-12 w-full items-center justify-center rounded-md bg-sika-red px-4 text-lg font-semibold text-white transition-colors hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-60"
+          className="!mt-5 inline-flex h-12 w-full items-center justify-center rounded-md bg-sika-red px-4 text-lg font-semibold text-white transition-colors hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? messages.auth.sending : messages.auth.sendRequest}
         </button>

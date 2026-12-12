@@ -31,7 +31,7 @@ export function AdminPageHeader({ title, description, backTo, backLabel }: Admin
         {backTo && backLabel ? (
           <Link
             to={backTo}
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 self-start rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-[#4D2A00] shadow-sm transition hover:border-[#4D2A00]/30 hover:bg-[#4D2A00]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D2A00]/30 sm:self-center"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 self-start rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-[#6C1A1A] shadow-sm transition hover:border-[#6C1A1A]/30 hover:bg-[#6C1A1A]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C1A1A]/30 sm:self-center"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M19 12H5M12 19l-7-7 7-7" strokeLinecap="round" strokeLinejoin="round" />

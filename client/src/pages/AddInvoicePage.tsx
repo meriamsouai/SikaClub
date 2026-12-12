@@ -128,6 +128,12 @@ export function AddInvoicePage() {
   }, [copy.loadFailed, messages]);
 
   const draftProduct = products.find((product) => product.id === draft.productId);
+  const wizardTitle =
+    wizardStep === "product"
+      ? copy.pickProduct
+      : wizardStep === "distributor"
+        ? copy.pickDistributor
+        : copy.pickQuantity;
   const pageSteps = [
     { number: 1, label: copy.step1 },
     { number: 2, label: copy.step2 },
@@ -306,7 +312,7 @@ export function AddInvoicePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#4D2A00] sm:text-3xl">{copy.catalogTitle}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[#6C1A1A] sm:text-3xl">{copy.catalogTitle}</h1>
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted">{copy.description}</p>
       </header>
 
@@ -372,6 +378,9 @@ export function AddInvoicePage() {
                   <p className="text-xs text-muted sm:text-sm">{copy.catalogHint}</p>
                 </div>
               </div>
+              {wizardOpen ? (
+                <p className="mt-4 text-sm font-semibold text-sika-red">{wizardTitle}</p>
+              ) : null}
             </div>
 
             <div className="space-y-5 p-4 sm:p-5">
@@ -384,8 +393,8 @@ export function AddInvoicePage() {
                       key={product.id}
                       type="button"
                       onClick={() => selectProduct(product.id)}
-                      className={`overflow-hidden rounded-xl border-2 bg-white text-left transition-all hover:border-[#4D2A00] hover:shadow-md ${
-                        draft.productId === product.id ? "border-[#4D2A00] shadow-md ring-2 ring-[#4D2A00]/20" : "border-ink/20"
+                      className={`overflow-hidden rounded-xl border-2 bg-white text-left transition-all hover:border-[#6C1A1A] hover:shadow-md ${
+                        draft.productId === product.id ? "border-[#6C1A1A] shadow-md ring-2 ring-[#6C1A1A]/20" : "border-ink/20"
                       }`}
                     >
                       <div className="aspect-[4/3] bg-canvas">
@@ -404,8 +413,8 @@ export function AddInvoicePage() {
                       key={item.name}
                       type="button"
                       onClick={() => selectDistributor(item.name)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-white p-3 text-center transition-all hover:border-[#4D2A00] hover:shadow-md ${
-                        draft.distributor === item.name ? "border-[#4D2A00] shadow-md ring-2 ring-[#4D2A00]/20" : "border-ink/20"
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-white p-3 text-center transition-all hover:border-[#6C1A1A] hover:shadow-md ${
+                        draft.distributor === item.name ? "border-[#6C1A1A] shadow-md ring-2 ring-[#6C1A1A]/20" : "border-ink/20"
                       }`}
                     >
                       <DistributorLogo name={item.name} logoUrl={item.logoUrl} />
@@ -465,7 +474,7 @@ export function AddInvoicePage() {
                   <button
                     type="button"
                     onClick={addOrUpdateLine}
-                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white hover:bg-[#4D2A00]"
+                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white hover:bg-[#6C1A1A]"
                   >
                     {editingKey ? copy.confirmLine : copy.addProduct}
                   </button>
@@ -524,7 +533,7 @@ export function AddInvoicePage() {
                               title={copy.editLine}
                               aria-label={copy.editLine}
                               onClick={() => editLine(line)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-ink hover:border-[#4D2A00] hover:text-[#4D2A00]"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-ink hover:border-[#6C1A1A] hover:text-[#6C1A1A]"
                             >
                               <span aria-hidden="true">✎</span>
                             </button>
@@ -533,7 +542,7 @@ export function AddInvoicePage() {
                               title={copy.removeLine}
                               aria-label={copy.removeLine}
                               onClick={() => removeLine(line.key)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-[#4D2A00] hover:border-[#4D2A00] hover:bg-[#4D2A00]/5"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-[#6C1A1A] hover:border-[#6C1A1A] hover:bg-[#6C1A1A]/5"
                             >
                               <span aria-hidden="true">×</span>
                             </button>
@@ -554,7 +563,7 @@ export function AddInvoicePage() {
                       type="button"
                       onClick={continueToUpload}
                       disabled={lines.length === 0}
-                      className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {copy.continueToUpload}
                     </button>
@@ -598,7 +607,7 @@ export function AddInvoicePage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={files.length >= MAX_INVOICE_FILES}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {files.length ? copy.addMoreFiles : copy.chooseFile}
               </button>
@@ -634,7 +643,7 @@ export function AddInvoicePage() {
                 <button
                   type="button"
                   onClick={continueToReview}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#4D2A00]"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#6C1A1A]"
                 >
                   {copy.continueToSubmit}
                 </button>
@@ -694,7 +703,7 @@ export function AddInvoicePage() {
                 <button
                   type="submit"
                   disabled={submitting || loading}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-6 text-sm font-semibold text-white hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-6 text-sm font-semibold text-white hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}
                 </button>

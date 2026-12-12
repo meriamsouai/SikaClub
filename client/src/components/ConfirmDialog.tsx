@@ -53,8 +53,8 @@ export function ConfirmDialog({
 
   const confirmClass =
     tone === "danger"
-      ? "bg-sika-red text-white hover:bg-[#4D2A00]"
-      : "bg-sika-red text-white hover:bg-[#4D2A00]";
+      ? "bg-sika-red text-white hover:bg-[#6C1A1A]"
+      : "bg-sika-red text-white hover:bg-[#6C1A1A]";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">

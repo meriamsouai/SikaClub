@@ -93,7 +93,7 @@ export function AdminPendingPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setPendingAction({ type: "approve", user })}
-                        className="rounded-md bg-sika-red px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4D2A00] disabled:opacity-60"
+                        className="rounded-md bg-sika-red px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#6C1A1A] disabled:opacity-60"
                       >
                         {messages.admin.approve}
                       </button>
@@ -101,7 +101,7 @@ export function AdminPendingPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setPendingAction({ type: "reject", user })}
-                        className="rounded-md border border-[#4D2A00]/20 px-3 py-1.5 text-xs font-semibold text-[#4D2A00] hover:bg-[#4D2A00]/5 disabled:opacity-60"
+                        className="rounded-md border border-[#6C1A1A]/20 px-3 py-1.5 text-xs font-semibold text-[#6C1A1A] hover:bg-[#6C1A1A]/5 disabled:opacity-60"
                       >
                         {messages.admin.reject}
                       </button>

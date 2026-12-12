@@ -82,7 +82,7 @@ export function AuthFooter() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={link.label}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/25 text-ink transition-colors hover:border-[#4D2A00] hover:bg-[#4D2A00] hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/25 text-ink transition-colors hover:border-[#6C1A1A] hover:bg-[#6C1A1A] hover:text-white"
               >
                 {link.icon}
               </a>

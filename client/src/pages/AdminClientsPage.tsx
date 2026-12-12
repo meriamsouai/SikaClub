@@ -175,7 +175,7 @@ export function AdminClientsPage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 to={`/admin/clients/${user.id}`}
-                className="inline-flex min-h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold text-[#4D2A00] shadow-sm transition hover:border-[#4D2A00]/30 hover:bg-[#4D2A00]/5"
+                className="inline-flex min-h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-semibold text-[#6C1A1A] shadow-sm transition hover:border-[#6C1A1A]/30 hover:bg-[#6C1A1A]/5"
               >
                 {copy.clientDetails}
               </Link>
@@ -188,7 +188,7 @@ export function AdminClientsPage() {
                   className={`inline-flex h-9 w-9 items-center justify-center rounded-md border transition-colors ${
                     user.status === "banned"
                       ? "border-emerald-600/40 text-emerald-700 hover:bg-emerald-50"
-                      : "border-[#4D2A00]/40 text-[#4D2A00] hover:bg-[#4D2A00]/5"
+                      : "border-[#6C1A1A]/40 text-[#6C1A1A] hover:bg-[#6C1A1A]/5"
                   }`}
                 >
                   {user.status === "banned" ? (

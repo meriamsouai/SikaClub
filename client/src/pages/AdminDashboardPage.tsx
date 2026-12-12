@@ -258,7 +258,7 @@ export function AdminDashboardPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 to="/admin/comptes-en-attente"
-                className="inline-flex min-h-10 items-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white transition hover:bg-[#4D2A00]"
+                className="inline-flex min-h-10 items-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white transition hover:bg-[#6C1A1A]"
               >
                 {copy.pending} · {formatPoints(stats.accounts.pending, locale)}
               </Link>
