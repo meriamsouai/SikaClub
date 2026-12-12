@@ -258,10 +258,10 @@ export function AdminClientsPage() {
   const banIsUnban = banTarget?.status === "banned";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.clients}</h1>
-        <p className="mt-2 text-sm text-muted">{copy.clientsDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.clients}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.clientsDescription}</p>
       </div>
 
       <AdminPageTabs
@@ -309,8 +309,8 @@ export function AdminClientsPage() {
             <div className="space-y-6">
               {activeUsers.length > 0 ? (
                 <div className="overflow-x-auto rounded-lg border border-line bg-white">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+                          <table className="min-w-[68rem] w-full text-left text-sm">
+                            <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
                       <tr>
                         <th className="px-4 py-3">{copy.name}</th>
                         <th className="px-4 py-3">{messages.auth.company}</th>
@@ -337,8 +337,8 @@ export function AdminClientsPage() {
                     <div className="h-px flex-1 bg-line" />
                   </div>
                   <div className="overflow-x-auto rounded-lg border border-dashed border-line bg-white">
-                    <table className="min-w-full text-left text-sm">
-                      <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+                    <table className="min-w-[68rem] w-full text-left text-sm">
+                      <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
                         <tr>
                           <th className="px-4 py-3">{copy.name}</th>
                           <th className="px-4 py-3">{messages.auth.company}</th>
@@ -364,8 +364,8 @@ export function AdminClientsPage() {
                     <div className="h-px flex-1 bg-line" />
                   </div>
                   <div className="overflow-x-auto rounded-lg border border-red-200 bg-red-50/40">
-                    <table className="min-w-full text-left text-sm">
-                      <thead className="border-b border-red-200 bg-red-100/60 text-xs uppercase tracking-wide text-red-800">
+                    <table className="min-w-[68rem] w-full text-left text-sm">
+                      <thead className="border-b border-red-200 bg-red-100/60 text-[11px] uppercase tracking-wide text-red-800">
                         <tr>
                           <th className="px-4 py-3">{copy.name}</th>
                           <th className="px-4 py-3">{messages.auth.company}</th>
@@ -393,8 +393,8 @@ export function AdminClientsPage() {
             <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{copy.noLeaderboard}</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-line bg-white">
-              <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+              <table className="min-w-[44rem] w-full text-left text-sm">
+                <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-4 py-3">{copy.rank}</th>
                     <th className="px-4 py-3">{copy.name}</th>

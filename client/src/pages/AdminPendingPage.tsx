@@ -57,10 +57,10 @@ export function AdminPendingPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{messages.admin.pending}</h1>
-        <p className="mt-2 text-sm text-muted">{messages.admin.pendingDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{messages.admin.pending}</h1>
+        <p className="mt-1 text-sm text-muted">{messages.admin.pendingDescription}</p>
       </div>
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}
@@ -70,26 +70,26 @@ export function AdminPendingPage() {
         <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{messages.admin.noPending}</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-line bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+          <table className="min-w-[48rem] w-full text-left text-sm">
+            <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-4 py-3">{messages.admin.name}</th>
-                <th className="px-4 py-3">{messages.auth.company}</th>
-                <th className="px-4 py-3">{messages.auth.email}</th>
-                <th className="px-4 py-3">{messages.auth.phone}</th>
-                <th className="px-4 py-3">{messages.admin.actions}</th>
+                <th className="px-3 py-2.5">{messages.admin.name}</th>
+                <th className="px-3 py-2.5">{messages.auth.company}</th>
+                <th className="px-3 py-2.5">{messages.auth.email}</th>
+                <th className="px-3 py-2.5">{messages.auth.phone}</th>
+                <th className="px-3 py-2.5">{messages.admin.actions}</th>
               </tr>
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3 font-medium text-ink">
+                <tr key={user.id} className="border-b border-line transition-colors last:border-0 hover:bg-canvas/60">
+                  <td className="px-3 py-2.5 font-medium text-ink">
                     {user.firstName} {user.surname}
                   </td>
-                  <td className="px-4 py-3">{user.companyName}</td>
-                  <td className="px-4 py-3">{user.email}</td>
-                  <td className="px-4 py-3">{user.phone}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2.5">{user.companyName}</td>
+                  <td className="px-3 py-2.5">{user.email}</td>
+                  <td className="px-3 py-2.5">{user.phone}</td>
+                  <td className="px-3 py-2.5">
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"

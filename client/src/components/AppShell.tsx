@@ -211,14 +211,8 @@ export function AppShell() {
       </div>
 
       <div className="relative flex min-w-0 flex-1 flex-col pt-[5.75rem] sm:pt-[6.25rem] md:pt-[6.75rem]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[url('/images/background-3.png')] bg-cover bg-center bg-no-repeat blur-[2px] brightness-110"
-        />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/55" />
-
         <AdsRail variant="mobile" />
-        <div className="relative z-0 flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1">
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
             <Outlet />
           </main>

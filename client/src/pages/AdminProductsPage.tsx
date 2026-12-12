@@ -104,15 +104,15 @@ export function AdminProductsPage() {
     "mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm focus:border-sika-red focus:outline-none focus:ring-2 focus:ring-sika-red/15";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.products}</h1>
-        <p className="mt-2 text-sm text-muted">{copy.productsDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.products}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.productsDescription}</p>
       </header>
       {error ? <Alert>{error}</Alert> : null}
       {notice ? <Alert tone="info">{notice}</Alert> : null}
 
-      <form onSubmit={(event) => void submit(event)} className="grid gap-4 rounded-lg border border-line bg-white p-5 sm:grid-cols-2">
+      <form onSubmit={(event) => void submit(event)} className="grid gap-3 rounded-xl border border-line bg-white p-4 shadow-sm sm:grid-cols-2 sm:gap-4 sm:p-5">
         <label className="text-sm font-medium">{copy.productReference}
           <input required maxLength={64} className={inputClass} value={form.reference} onChange={(event) => setForm((value) => ({ ...value, reference: event.target.value }))} />
         </label>
@@ -151,8 +151,8 @@ export function AdminProductsPage() {
 
       {loading ? <p className="text-sm text-muted">{messages.nav.loading}</p> : (
         <div className="overflow-x-auto rounded-lg border border-line bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+          <table className="min-w-[48rem] w-full text-left text-sm">
+            <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3">{copy.productReference}</th>
                 <th className="px-4 py-3">{copy.productName}</th>
@@ -164,13 +164,13 @@ export function AdminProductsPage() {
             </thead>
             <tbody>
               {products.map((product) => (
-                <tr key={product.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3">{product.reference}</td>
-                  <td className="px-4 py-3">{product.name}{product.active ? "" : ` · ${copy.hidden}`}</td>
-                  <td className="px-4 py-3">{formatTnd(product.indicativePriceCents / 100, locale)}</td>
-                  <td className="px-4 py-3">{(product.coefficientBps / 10_000).toFixed(4)}</td>
-                  <td className="px-4 py-3">{product.rollsPerPalette}</td>
-                  <td className="px-4 py-3">
+                <tr key={product.id} className="border-b border-line last:border-0 transition-colors hover:bg-canvas/50">
+                  <td className="px-3 py-2.5">{product.reference}</td>
+                  <td className="px-3 py-2.5">{product.name}{product.active ? "" : ` · ${copy.hidden}`}</td>
+                  <td className="px-3 py-2.5">{formatTnd(product.indicativePriceCents / 100, locale)}</td>
+                  <td className="px-3 py-2.5">{(product.coefficientBps / 10_000).toFixed(4)}</td>
+                  <td className="px-3 py-2.5">{product.rollsPerPalette}</td>
+                  <td className="px-3 py-2.5">
                     <button type="button" onClick={() => edit(product)} className="font-semibold text-sika-red-dark hover:underline">
                       {copy.edit}
                     </button>

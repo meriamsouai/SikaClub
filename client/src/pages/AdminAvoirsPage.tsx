@@ -74,10 +74,10 @@ export function AdminAvoirsPage() {
 
   const dateLocale = locale === "fr" ? "fr-FR" : "en-GB";
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.avoirs}</h1>
-        <p className="mt-2 text-sm text-muted">{copy.avoirsDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.avoirs}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.avoirsDescription}</p>
       </header>
       {error ? <Alert>{error}</Alert> : null}
       {notice ? <Alert tone="info">{notice}</Alert> : null}
@@ -86,10 +86,11 @@ export function AdminAvoirsPage() {
       ) : (
         <div className="space-y-4">
           {avoirs.map((avoir) => (
-            <article key={avoir.id} className="space-y-4 rounded-lg border border-line bg-white p-5">
+            <article key={avoir.id} className="space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
               <div className="flex flex-wrap justify-between gap-3">
-                <div>
-                  <h2 className="font-semibold text-ink">{avoir.reference} · {avoir.userName} · {avoir.companyName}</h2>
+                <div className="min-w-0">
+                  <h2 className="font-semibold text-ink">{avoir.reference}</h2>
+                  <p className="text-sm font-medium text-ink">{avoir.userName} · {avoir.companyName}</p>
                   <p className="text-sm text-muted">
                     {copy.followUpInvoice}: {avoir.originalInvoiceReference} · {new Date(avoir.createdAt).toLocaleString(dateLocale)}
                   </p>
@@ -149,7 +150,7 @@ export function AdminAvoirsPage() {
                   />
                 </label>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2 border-t border-line pt-3">
                 <button type="button" disabled={busyId === avoir.id} onClick={() => void approve(avoir)} className="h-10 rounded-md bg-sika-red px-4 text-sm font-semibold text-white disabled:opacity-60">
                   {busyId === avoir.id ? copy.saving : copy.approveAvoir}
                 </button>

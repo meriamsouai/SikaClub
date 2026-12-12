@@ -38,10 +38,10 @@ export function AdminAuditLogPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.auditLog}</h1>
-        <p className="mt-2 text-sm text-muted">{copy.auditLogDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.auditLog}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.auditLogDescription}</p>
       </div>
 
       {error ? <Alert>{error}</Alert> : null}
@@ -52,8 +52,8 @@ export function AdminAuditLogPage() {
         <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{copy.noAuditLogs}</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-line bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+          <table className="min-w-[44rem] w-full text-left text-sm">
+            <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3">{copy.auditWhen}</th>
                 <th className="px-4 py-3">{copy.auditActor}</th>
@@ -62,15 +62,15 @@ export function AdminAuditLogPage() {
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr key={entry.id} className="border-b border-line last:border-0 align-top">
-                  <td className="whitespace-nowrap px-4 py-3 text-muted">
+                <tr key={entry.id} className="border-b border-line last:border-0 align-top transition-colors hover:bg-canvas/50">
+                  <td className="whitespace-nowrap px-3 py-2.5 text-muted">
                     {new Date(entry.createdAt).toLocaleString(locale === "fr" ? "fr-FR" : "en-GB")}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2.5">
                     <span className="font-medium text-ink">{entry.actorEmail}</span>
                     <span className="mt-0.5 block text-xs text-muted">{entry.actorRole}</span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2.5">
                     <p className="text-ink">{entry.summary}</p>
                     <p className="mt-0.5 text-xs text-muted">{entry.action}</p>
                   </td>

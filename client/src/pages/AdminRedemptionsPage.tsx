@@ -48,10 +48,10 @@ export function AdminRedemptionsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{messages.admin.redemptions}</h1>
-        <p className="mt-2 text-sm text-muted">{messages.admin.redemptionsDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{messages.admin.redemptions}</h1>
+        <p className="mt-1 text-sm text-muted">{messages.admin.redemptionsDescription}</p>
       </div>
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}
@@ -61,8 +61,8 @@ export function AdminRedemptionsPage() {
         <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{messages.admin.noRedemptions}</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-line bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+          <table className="min-w-[62rem] w-full text-left text-sm">
+            <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3">{copy.redemptionReference}</th>
                 <th className="px-4 py-3">{messages.admin.name}</th>
@@ -75,24 +75,24 @@ export function AdminRedemptionsPage() {
             </thead>
             <tbody>
               {redemptions.map((item) => (
-                <tr key={item.id} className="border-b border-line last:border-0 align-top">
-                  <td className="px-4 py-3 font-semibold text-sika-red">{item.reference}</td>
-                  <td className="px-4 py-3">
+                <tr key={item.id} className="border-b border-line last:border-0 align-top transition-colors hover:bg-canvas/50">
+                  <td className="px-3 py-2.5 font-semibold text-sika-red">{item.reference}</td>
+                  <td className="px-3 py-2.5">
                     <p className="font-medium">{item.userName}</p>
                     <p className="text-xs text-muted">{item.companyName}</p>
                   </td>
-                  <td className="px-4 py-3">{item.giftName}</td>
-                  <td className="px-4 py-3 tabular-nums">{formatPoints(item.pointsSpent, locale)}</td>
-                  <td className="px-4 py-3 font-medium">
+                  <td className="px-3 py-2.5">{item.giftName}</td>
+                  <td className="px-3 py-2.5 tabular-nums">{formatPoints(item.pointsSpent, locale)}</td>
+                  <td className="px-3 py-2.5 font-medium">
                     <span className="inline-flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 rounded-full ${item.status === "claimed" ? "bg-emerald-500" : item.status === "cancelled" ? "bg-red-600" : "bg-orange-400"}`} />
                       {copy.statusLabels[item.status]}
                     </span>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
                     {new Date(item.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2.5">
                     {item.status === "en_cours" ? (
                       <div className="flex flex-wrap gap-2">
                         <button

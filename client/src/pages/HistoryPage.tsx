@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { PointsBalanceChart } from "../components/PointsBalanceChart";
+import { TierLadder } from "../components/TierLadder";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import {
@@ -135,27 +136,27 @@ export function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="mt-2 text-3xl uppercase font-semibold tracking-tight">{messages.nav.history}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{tabDescription}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">{messages.nav.history}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted">{tabDescription}</p>
+        </div>
+        <span className="text-sm text-muted">
+          {messages.history.supportNote}{" "}
+          <a href="mailto:souai.walid@tn.sika.com" className="font-semibold text-sika-red-dark hover:underline">
+            souai.walid@tn.sika.com
+          </a>
+        </span>
       </div>
 
-      <div className="rounded-lg border border-sika-yellow/60 bg-sika-yellow-soft/40 px-4 py-3 text-sm leading-6 text-ink">
-        {messages.history.supportNote}{" "}
-        <a href="mailto:souai.walid@tn.sika.com" className="font-semibold text-sika-red-dark hover:underline">
-        souai.walid@tn.sika.com
-        </a>
-        .
-      </div>
-
-      <div className="flex flex-wrap gap-2 border-b border-line">
+      <div className="flex flex-wrap gap-2 rounded-xl border border-line bg-white p-2 shadow-sm">
         <button
           type="button"
           onClick={() => setTab("factures")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "factures"
-              ? "border-sika-red text-sika-red-dark"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-sika-red text-white"
+              : "text-muted hover:bg-canvas hover:text-ink"
           }`}
         >
           {messages.nav.invoices}
@@ -163,10 +164,10 @@ export function HistoryPage() {
         <button
           type="button"
           onClick={() => setTab("points")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "points"
-              ? "border-sika-red text-sika-red-dark"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-sika-red text-white"
+              : "text-muted hover:bg-canvas hover:text-ink"
           }`}
         >
           {messages.nav.points}
@@ -174,10 +175,10 @@ export function HistoryPage() {
         <button
           type="button"
           onClick={() => setTab("echanges")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "echanges"
-              ? "border-sika-red text-sika-red-dark"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-sika-red text-white"
+              : "text-muted hover:bg-canvas hover:text-ink"
           }`}
         >
           {giftsCopy.myRedemptions}
@@ -185,10 +186,10 @@ export function HistoryPage() {
         <button
           type="button"
           onClick={() => setTab("avoirs")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "avoirs"
-              ? "border-sika-red text-sika-red-dark"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-sika-red text-white"
+              : "text-muted hover:bg-canvas hover:text-ink"
           }`}
         >
           {avoirsCopy.tab}
@@ -299,48 +300,46 @@ export function HistoryPage() {
 
       {tab === "points" ? (
         <div className="space-y-6">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-            <section className="overflow-hidden rounded-lg border border-line bg-white">
-              <div className="h-1 bg-sika-red" />
-              <div className="px-6 py-6">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.75fr)_minmax(0,1.25fr)]">
+            <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+              <div className="h-1.5 bg-sika-red" />
+              <div className="px-5 py-5 sm:px-6 sm:py-6">
                 <p className="text-sm font-medium text-muted">{pointsCopy.total}</p>
-                <p className="mt-2 text-4xl font-semibold tabular-nums">
+                <p className="mt-2 text-4xl font-bold tabular-nums text-ink">
                   {formatPoints(pointsSummary?.balance ?? 0, locale)}
                 </p>
               </div>
             </section>
-
-            <section className="grid gap-3 rounded-lg border border-line bg-white p-5 sm:grid-cols-2">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted">{pointsCopy.currentPalier}</p>
-                <p className="mt-1 text-lg font-semibold">{pointsSummary?.currentPalier ?? "Bronze"}</p>
+            {pointsSummary ? (
+              <TierLadder
+                currentPalier={pointsSummary.currentPalier}
+                nextPalier={pointsSummary.nextPalier}
+                rollsRemaining={pointsSummary.rollsRemaining}
+              />
+            ) : (
+              <div className="rounded-xl border border-line bg-white px-5 py-6 text-sm text-muted">
+                {messages.nav.loading}
               </div>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted">{pointsCopy.nextPalier}</p>
-                <p className="mt-1 text-lg font-semibold">
-                  {pointsSummary?.nextPalier ?? pointsCopy.noNextPalier}
-                </p>
-              </div>
-              {pointsSummary?.rollsRemaining !== null && pointsSummary?.rollsRemaining !== undefined ? (
-                <p className="text-sm text-muted sm:col-span-2">
-                  {pointsCopy.rollsRemaining}: <strong className="text-ink">{pointsSummary.rollsRemaining}</strong>
-                </p>
-              ) : null}
-            </section>
+            )}
           </div>
 
-          <section className="rounded-lg border border-line bg-white p-5">
+          <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-ink">{pointsCopy.expiryByYear}</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {pointsSummary?.expiryByYear.length ? (
                 pointsSummary.expiryByYear.map((item) => (
-                  <li key={item.year} className="flex justify-between gap-4">
-                    <span>{item.year} · {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}</span>
-                    <strong className="tabular-nums">{formatPoints(item.jetons, locale)}</strong>
+                  <li key={item.year} className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3">
+                    <span className="text-sm font-medium text-ink">
+                      {item.year}
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                      </span>
+                    </span>
+                    <strong className="text-lg tabular-nums text-sika-red">{formatPoints(item.jetons, locale)}</strong>
                   </li>
                 ))
               ) : (
-                <li className="text-muted">{pointsCopy.empty}</li>
+                <li className="rounded-lg bg-canvas px-4 py-3 text-sm text-muted">{pointsCopy.empty}</li>
               )}
             </ul>
           </section>

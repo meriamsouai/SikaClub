@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
+import { TierLadder } from "../components/TierLadder";
 import { useLanguage } from "../context/LanguageContext";
 import { ApiError, getMyPoints } from "../lib/api";
 import { formatPoints } from "../lib/format";
@@ -11,6 +12,7 @@ export function PointsHistoryPage() {
   const copy = messages.points;
   const [summary, setSummary] = useState<PointsSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -22,6 +24,9 @@ export function PointsHistoryPage() {
         if (active) {
           setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : copy.empty);
         }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -36,35 +41,39 @@ export function PointsHistoryPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{copy.description}</p>
       </header>
       {error ? <Alert>{error}</Alert> : null}
-      <section className="grid gap-4 rounded-lg border border-line bg-white p-6 sm:grid-cols-2">
-        <div>
-          <p className="text-sm font-medium text-muted">{copy.total}</p>
-          <p className="mt-2 text-4xl font-semibold tabular-nums">{formatPoints(summary?.balance ?? 0, locale)}</p>
-        </div>
-        <div>
-          <p className="text-sm font-medium text-muted">{copy.currentPalier}</p>
-          <p className="mt-2 text-2xl font-semibold">{summary?.currentPalier ?? "Bronze"}</p>
-        </div>
-        <div>
-          <p className="text-sm font-medium text-muted">{copy.nextPalier}</p>
-          <p className="mt-2 text-lg font-semibold">{summary?.nextPalier ?? copy.noNextPalier}</p>
-        </div>
-        {summary?.rollsRemaining !== null && summary?.rollsRemaining !== undefined ? (
-          <div>
-            <p className="text-sm font-medium text-muted">{copy.rollsRemaining}</p>
-            <p className="mt-2 text-lg font-semibold">{summary.rollsRemaining}</p>
+      {!summary && loading ? <p className="text-sm text-muted">{messages.nav.loading}</p> : null}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]">
+        <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div className="h-1.5 bg-sika-red" />
+          <div className="px-5 py-5">
+            <p className="text-sm font-medium text-muted">{copy.total}</p>
+            <p className="mt-2 text-4xl font-bold tabular-nums text-ink">
+              {summary ? formatPoints(summary.balance, locale) : "—"}
+            </p>
           </div>
+        </section>
+        {summary ? (
+          <TierLadder
+            currentPalier={summary.currentPalier}
+            nextPalier={summary.nextPalier}
+            rollsRemaining={summary.rollsRemaining}
+          />
         ) : null}
-      </section>
-      <section className="rounded-lg border border-line bg-white p-6">
+      </div>
+      <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
         <h2 className="font-semibold">{copy.expiryByYear}</h2>
-        <ul className="mt-3 space-y-2 text-sm">
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {summary?.expiryByYear.length ? summary.expiryByYear.map((item) => (
-            <li key={item.year} className="flex justify-between gap-4">
-              <span>{item.year} · {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}</span>
-              <strong>{formatPoints(item.jetons, locale)}</strong>
+            <li key={item.year} className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3">
+              <span className="text-sm font-medium text-ink">
+                {item.year}
+                <span className="mt-0.5 block text-xs text-muted">
+                  {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                </span>
+              </span>
+              <strong className="text-lg tabular-nums text-sika-red">{formatPoints(item.jetons, locale)}</strong>
             </li>
-          )) : <li className="text-muted">{copy.empty}</li>}
+          )) : <li className="rounded-lg bg-canvas px-4 py-3 text-sm text-muted">{copy.empty}</li>}
         </ul>
       </section>
     </div>

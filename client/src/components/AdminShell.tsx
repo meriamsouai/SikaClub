@@ -142,12 +142,12 @@ export function AdminShell() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
+          <header className="flex items-center justify-between gap-3 border-b border-line bg-white px-3 py-2.5 sm:px-5">
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-ink">
+              <p className="truncate text-sm font-semibold text-ink sm:text-base">
                 {messages.dashboard.hello}, {user?.firstName} {user?.surname}
               </p>
-              <p className="truncate text-sm text-muted">{messages.admin.workspace}</p>
+              <p className="hidden truncate text-xs text-muted sm:block">{messages.admin.workspace}</p>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -184,7 +184,7 @@ export function AdminShell() {
             </div>
           </header>
           <div aria-hidden="true" className="h-px shrink-0 bg-sika-yellow" />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-5 lg:px-8 lg:py-7">
             <Outlet />
           </main>
         </div>

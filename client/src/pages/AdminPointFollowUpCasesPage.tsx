@@ -59,18 +59,18 @@ export function AdminPointFollowUpCasesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.pointFollowUps}</h1>
-        <p className="mt-2 text-sm text-muted">{copy.pointFollowUpsDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.pointFollowUps}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.pointFollowUpsDescription}</p>
       </header>
-      <div className="flex gap-2 border-b border-line">
+      <div className="flex gap-1 overflow-x-auto border-b border-line">
         {(["open", "resolved"] as const).map((nextStatus) => (
           <button
             key={nextStatus}
             type="button"
             onClick={() => setStatus(nextStatus)}
-            className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${
+            className={`shrink-0 border-b-2 px-3 py-2 text-sm font-semibold ${
               status === nextStatus ? "border-sika-red text-sika-red-dark" : "border-transparent text-muted"
             }`}
           >
@@ -87,8 +87,8 @@ export function AdminPointFollowUpCasesPage() {
           {cases.map((item) => {
             const resolution = resolutions[item.id] ?? "deduct";
             return (
-              <article key={item.id} className="space-y-4 rounded-lg border border-line bg-white p-5">
-                <div className="grid gap-3 sm:grid-cols-2">
+              <article key={item.id} className="space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-muted">{copy.followUpPartner}</p>
                     <p className="font-semibold">{item.partnerName} · {item.companyName}</p>
@@ -100,7 +100,7 @@ export function AdminPointFollowUpCasesPage() {
                   </div>
                   <p className="text-sm"><strong>{copy.followUpAvoir}:</strong> {item.avoirReference}</p>
                   <p className="text-sm"><strong>{copy.followUpInvoice}:</strong> {item.originalInvoiceReference}</p>
-                  <div className="text-sm sm:col-span-2">
+                  <div className="text-sm sm:col-span-2 lg:col-span-3">
                     <p className="font-semibold">{copy.followUpRedemptions}</p>
                     {item.redemptions.length ? (
                       <ul className="mt-1 list-inside list-disc text-muted">
@@ -115,7 +115,7 @@ export function AdminPointFollowUpCasesPage() {
                   {new Date(item.createdAt).toLocaleString(locale === "fr" ? "fr-FR" : "en-GB")}
                 </p>
                 {item.status === "open" ? (
-                  <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+                  <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3">
                     <label className="text-sm font-medium">
                       {copy.followUpAction}
                       <select
@@ -145,7 +145,7 @@ export function AdminPointFollowUpCasesPage() {
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => void resolve(item)}
-                      className="h-10 rounded-md bg-sika-red px-4 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
+                      className="h-10 rounded-md bg-sika-red px-4 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2 sm:justify-self-start lg:col-span-1"
                     >
                       {busyId === item.id ? copy.saving : copy.followUpResolve}
                     </button>

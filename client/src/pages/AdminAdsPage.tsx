@@ -199,10 +199,10 @@ export function AdminAdsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.ads}</h1>
-        <p className="mt-2 text-sm text-muted">{copy.adsDescription}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.ads}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.adsDescription}</p>
       </div>
 
       <AdminPageTabs
@@ -216,8 +216,8 @@ export function AdminAdsPage() {
       {message ? <Alert tone="warning">{message}</Alert> : null}
 
       {tab === "form" ? (
-        <form className="space-y-4 rounded-lg border border-line bg-white p-5" onSubmit={handleSubmit}>
-          <h2 className="text-lg font-semibold text-ink">{editingId ? copy.editAd : copy.addAd}</h2>
+        <form className="space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5" onSubmit={handleSubmit}>
+          <h2 className="text-base font-semibold text-ink">{editingId ? copy.editAd : copy.addAd}</h2>
           <TextField
             label={copy.adTitle}
             name="title"

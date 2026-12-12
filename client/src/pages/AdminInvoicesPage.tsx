@@ -96,19 +96,19 @@ export function AdminInvoicesPage() {
   const dateLocale = locale === "fr" ? "fr-FR" : "en-GB";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{messages.admin.invoices}</h1>
-        <p className="mt-2 text-sm text-muted">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{messages.admin.invoices}</h1>
+        <p className="mt-1 text-sm text-muted">
           {tab === "pending" ? messages.admin.invoicesDescription : messages.admin.invoicesHistoryDescription}
         </p>
       </div>
 
-      <div className="flex gap-2 border-b border-line">
+      <div className="flex gap-1 overflow-x-auto border-b border-line">
         <button
           type="button"
           onClick={() => setTab("pending")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`shrink-0 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
             tab === "pending"
               ? "border-sika-red text-sika-red-dark"
               : "border-transparent text-muted hover:text-ink"
@@ -120,7 +120,7 @@ export function AdminInvoicesPage() {
         <button
           type="button"
           onClick={() => setTab("history")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`shrink-0 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
             tab === "history"
               ? "border-sika-red text-sika-red-dark"
               : "border-transparent text-muted hover:text-ink"
@@ -143,7 +143,7 @@ export function AdminInvoicesPage() {
         ) : (
           <div className="space-y-4">
             {pending.map((invoice) => (
-              <article key={invoice.id} className="rounded-lg border border-line bg-white p-5">
+              <article key={invoice.id} className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <p className="text-sm font-bold text-sika-red">{invoice.reference}</p>
@@ -170,14 +170,14 @@ export function AdminInvoicesPage() {
                     />
                   </label>
                 </div>
-                <ul className="mt-4 space-y-1 text-sm">
+                <ul className="mt-3 space-y-1 rounded-lg bg-canvas/70 px-3 py-2.5 text-sm">
                   {invoice.products.map((line) => (
                     <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
                       {line.productName} · {line.distributor} · {line.quantity} rouleaux
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4 flex flex-wrap gap-3">
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
                   {(invoice.fileUrls?.length ? invoice.fileUrls : [invoice.fileUrl]).map(
                     (url, index, list) => (
                       <a
@@ -224,8 +224,8 @@ export function AdminInvoicesPage() {
       ) : (
         <div className="overflow-hidden rounded-lg border border-line bg-white">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+            <table className="min-w-[76rem] w-full text-left text-sm">
+              <thead className="border-b border-line bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-4 py-3 font-medium">{messages.invoices.reference}</th>
                   <th className="px-4 py-3 font-medium">{messages.admin.name}</th>
@@ -244,20 +244,20 @@ export function AdminInvoicesPage() {
                 {reviewed.map((invoice) => {
                   const files = invoice.fileUrls?.length ? invoice.fileUrls : [invoice.fileUrl];
                   return (
-                    <tr key={invoice.id} className="border-b border-line align-top last:border-0">
-                      <td className="px-4 py-3 font-semibold text-sika-red">{invoice.reference}</td>
-                      <td className="px-4 py-3">
+                    <tr key={invoice.id} className="border-b border-line align-top transition-colors last:border-0 hover:bg-canvas/50">
+                        <td className="px-3 py-2.5 font-semibold text-sika-red">{invoice.reference}</td>
+                        <td className="px-3 py-2.5">
                         <p className="font-medium text-ink">{invoice.userName}</p>
                         <p className="text-xs text-muted">{invoice.companyName}</p>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         {invoice.invoiceDate}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         {new Date(invoice.updatedAt).toLocaleString(dateLocale)}
                       </td>
-                      <td className="px-4 py-3">{invoice.distributor}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">{invoice.distributor}</td>
+                      <td className="px-3 py-2.5">
                         <ul className="min-w-[14rem] space-y-1">
                           {invoice.products.map((line) => (
                             <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
@@ -267,18 +267,18 @@ export function AdminInvoicesPage() {
                           ))}
                         </ul>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-semibold tabular-nums text-sika-red">
+                      <td className="px-3 py-2.5 whitespace-nowrap font-semibold tabular-nums text-sika-red">
                         {formatPoints(
                           invoice.status === "approved" ? invoice.pointsAwarded : 0,
                           locale,
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">
                         {invoice.billedAmountCents === undefined
                           ? "—"
                           : formatTnd(invoice.billedAmountCents / 100, locale)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         <span className="inline-flex items-center gap-2 font-medium text-ink">
                           <span
                             className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusBulletClass(invoice.status)}`}
@@ -287,14 +287,14 @@ export function AdminInvoicesPage() {
                           {messages.invoices.statusLabels[invoice.status]}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         {invoice.adminNote?.trim() ? (
                           <p className="max-w-[14rem] leading-5">{invoice.adminNote}</p>
                         ) : (
                           <span className="text-muted">{messages.invoices.adminNoteEmpty}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         <div className="flex flex-col gap-1">
                           {files.map((url, index) => (
                             <a
