@@ -364,7 +364,6 @@ export function previewInvoicePoints(
     quantity: number;
     quantityUnit: "rouleaux" | "palettes";
     igolflexQuantity?: number;
-    igolflexQuantityUnit?: "rouleaux" | "palettes";
   }>,
 ) {
   return request<
@@ -386,7 +385,7 @@ export function getMyAvoirs() {
 
 export function submitAvoir(input: {
   originalInvoiceId: string;
-  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" }>;
+  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" | "seaux" }>;
   files: File[];
 }) {
   const formData = new FormData();

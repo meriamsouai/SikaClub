@@ -9,8 +9,10 @@ const invoiceLineSchema = new Schema(
     productReference: { type: String, required: true, trim: true },
     distributor: { type: String, required: true, trim: true, maxlength: 120 },
     quantity: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    quantityUnit: { type: String, enum: ["rouleaux", "seaux"], default: "rouleaux", required: true },
     rollsPerPalette: { type: Number, min: 1, validate: Number.isInteger },
     jetonsPerRollTenths: { type: Number, min: 1, validate: Number.isInteger },
+    pointsPerUnitCents: { type: Number, min: 1, validate: Number.isInteger },
   },
   { _id: false },
 );
@@ -84,6 +86,7 @@ export type PublicInvoice = {
     productReference: string;
     distributor: string;
     quantity: number;
+    quantityUnit: "rouleaux" | "seaux";
   }>;
   fileUrl: string;
   fileUrls: string[];
@@ -124,6 +127,7 @@ export function toPublicInvoice(
       productReference: line.productReference,
       distributor: line.distributor || invoice.distributor,
       quantity: line.quantity,
+      quantityUnit: line.quantityUnit,
     })),
     fileUrl: fileUrls[0] ?? invoice.fileUrl,
     fileUrls,

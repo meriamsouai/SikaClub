@@ -54,7 +54,7 @@ export type PublicProduct = {
   name: string;
   imageUrl: string;
   unit: string;
-  rollsPerPalette: number;
+  rollsPerPalette?: number;
 };
 
 export type InvoiceStatus = "pending" | "approved" | "rejected";
@@ -72,6 +72,7 @@ export type PublicInvoice = {
     productReference: string;
     distributor: string;
     quantity: number;
+    quantityUnit: "rouleaux" | "seaux";
   }>;
   fileUrl: string;
   fileUrls: string[];
@@ -98,7 +99,13 @@ export type PublicAvoir = {
   originalInvoiceId: string;
   originalInvoiceReference?: string;
   reference: string;
-  products: Array<{ productId: string; productName: string; productReference: string; rolls: number }>;
+  products: Array<{
+    productId: string;
+    productName: string;
+    productReference: string;
+    quantity: number;
+    quantityUnit: "rouleaux" | "seaux";
+  }>;
   fileUrls: string[];
   status: AvoirStatus;
   pointsDeducted: number;
@@ -195,6 +202,7 @@ export type PointsSummary = {
 
 export type AdminProduct = PublicProduct & {
   jetonsPerRollTenths?: number;
+  pointsPerUnitCents?: number;
   isTurboBonus: boolean;
   active: boolean;
 };

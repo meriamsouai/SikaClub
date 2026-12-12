@@ -3,7 +3,7 @@ import { z } from "zod";
 const avoirLineSchema = z.object({
   productId: z.string().trim().min(1),
   quantity: z.coerce.number().int().min(1),
-  quantityUnit: z.enum(["rouleaux", "palettes"]),
+  quantityUnit: z.enum(["rouleaux", "palettes", "seaux"]),
 });
 
 export const createAvoirSchema = z.object({

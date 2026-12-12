@@ -29,58 +29,99 @@ function actorFrom(req: { authUser?: { _id: { toString(): string }; email: strin
   return { id: user._id.toString(), email: user.email, role: user.role };
 }
 
+type AvoirSourceProduct = {
+  product: mongoose.Types.ObjectId;
+  productName: string;
+  productReference: string;
+  quantity: number;
+} & (
+  | {
+      quantityUnit: "rouleaux";
+      rollsPerPalette: number;
+      jetonsPerRollTenths: number;
+    }
+  | {
+      quantityUnit: "seaux";
+      pointsPerUnitCents: number;
+    }
+);
+
 async function sourceProductMap(
   invoice: InvoiceDocument,
   session?: mongoose.ClientSession,
 ) {
-  const missingConfig = invoice.products.filter(
-    (line) => line.jetonsPerRollTenths === undefined || line.rollsPerPalette === undefined,
+  const missingConfig = invoice.products.filter((line) =>
+    line.quantityUnit === "seaux"
+    ? line.pointsPerUnitCents == null
+    : line.jetonsPerRollTenths == null || line.rollsPerPalette == null,
   );
   const productsQuery = ProductModel.find({
     _id: { $in: missingConfig.map((line) => line.product) },
-  }).select("rollsPerPalette jetonsPerRollTenths");
+  }).select("rollsPerPalette jetonsPerRollTenths pointsPerUnitCents");
   if (session) productsQuery.session(session);
   const products = new Map(
     (await productsQuery).map((product) => [
       product._id.toString(),
-      { rollsPerPalette: product.rollsPerPalette, jetonsPerRollTenths: product.jetonsPerRollTenths },
+      {
+        rollsPerPalette: product.rollsPerPalette,
+        jetonsPerRollTenths: product.jetonsPerRollTenths,
+        pointsPerUnitCents: product.pointsPerUnitCents,
+      },
     ]),
   );
-  const grouped = new Map<
-    string,
-    {
-      product: mongoose.Types.ObjectId;
-      productName: string;
-      productReference: string;
-      rolls: number;
-      rollsPerPalette: number;
-      jetonsPerRollTenths: number;
-    }
-  >();
+  const grouped = new Map<string, AvoirSourceProduct>();
 
   for (const line of invoice.products) {
     const config = products.get(line.product.toString());
-    const rollsPerPalette = line.rollsPerPalette ?? config?.rollsPerPalette;
-    const jetonsPerRollTenths = line.jetonsPerRollTenths ?? config?.jetonsPerRollTenths;
-    if (!rollsPerPalette || !jetonsPerRollTenths) {
-      throw new AppError(400, `Configuration de points invalide pour ${line.productName}.`, "PRODUCT_CONFIG");
-    }
     const key = line.product.toString();
     const current = grouped.get(key);
-    if (current && current.jetonsPerRollTenths !== jetonsPerRollTenths) {
-      throw new AppError(400, `Configuration historique ambiguë pour ${line.productName}.`, "PRODUCT_CONFIG");
-    }
-    if (current) {
-      current.rolls += line.quantity;
-    } else {
-      grouped.set(key, {
+    let sourceProduct: AvoirSourceProduct;
+    if (line.quantityUnit === "seaux") {
+      const pointsPerUnitCents = line.pointsPerUnitCents ?? config?.pointsPerUnitCents;
+      if (typeof pointsPerUnitCents !== "number" || pointsPerUnitCents <= 0 || !Number.isSafeInteger(pointsPerUnitCents)) {
+        throw new AppError(400, `Configuration de points invalide pour ${line.productName}.`, "PRODUCT_CONFIG");
+      }
+      sourceProduct = {
         product: line.product,
         productName: line.productName,
         productReference: line.productReference,
-        rolls: line.quantity,
+        quantity: line.quantity,
+        quantityUnit: "seaux",
+        pointsPerUnitCents,
+      };
+    } else {
+      const rollsPerPalette = line.rollsPerPalette ?? config?.rollsPerPalette;
+      const jetonsPerRollTenths = line.jetonsPerRollTenths ?? config?.jetonsPerRollTenths;
+      if (!rollsPerPalette || !jetonsPerRollTenths) {
+        throw new AppError(400, `Configuration de points invalide pour ${line.productName}.`, "PRODUCT_CONFIG");
+      }
+      sourceProduct = {
+        product: line.product,
+        productName: line.productName,
+        productReference: line.productReference,
+        quantity: line.quantity,
+        quantityUnit: "rouleaux",
         rollsPerPalette,
         jetonsPerRollTenths,
-      });
+      };
+    }
+    if (
+      current &&
+      (current.quantityUnit !== sourceProduct.quantityUnit ||
+        (current.quantityUnit === "seaux" &&
+          sourceProduct.quantityUnit === "seaux" &&
+          current.pointsPerUnitCents !== sourceProduct.pointsPerUnitCents) ||
+        (current.quantityUnit === "rouleaux" &&
+          sourceProduct.quantityUnit === "rouleaux" &&
+          (current.jetonsPerRollTenths !== sourceProduct.jetonsPerRollTenths ||
+            current.rollsPerPalette !== sourceProduct.rollsPerPalette)))
+    ) {
+      throw new AppError(400, `Configuration historique ambiguë pour ${line.productName}.`, "PRODUCT_CONFIG");
+    }
+    if (current) {
+      current.quantity += line.quantity;
+    } else {
+      grouped.set(key, sourceProduct);
     }
   }
   return grouped;
@@ -108,7 +149,7 @@ async function priorAvoirQuantities(
 }
 
 function requestedAvoirProducts(
-  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" }>,
+  lines: Array<{ productId: string; quantity: number; quantityUnit: "rouleaux" | "palettes" | "seaux" }>,
   sourceProducts: Awaited<ReturnType<typeof sourceProductMap>>,
   used: Map<string, number>,
 ) {
@@ -116,27 +157,38 @@ function requestedAvoirProducts(
   for (const line of lines) {
     const source = sourceProducts.get(line.productId);
     if (!source) throw new AppError(400, "Un produit ne figure pas sur la facture d’origine.", "VALIDATION");
-    const rolls = line.quantityUnit === "palettes" ? line.quantity * source.rollsPerPalette : line.quantity;
-    if (!Number.isSafeInteger(rolls) || rolls < 1) {
-      throw new AppError(400, "La quantité convertie en rouleaux est invalide.", "VALIDATION");
+    if ((source.quantityUnit === "seaux") !== (line.quantityUnit === "seaux")) {
+      throw new AppError(400, `L’unité demandée ne correspond pas à ${source.productName}.`, "VALIDATION");
     }
-    requested.set(line.productId, (requested.get(line.productId) ?? 0) + rolls);
+    const quantity =
+      source.quantityUnit === "seaux"
+        ? line.quantity
+        : line.quantityUnit === "palettes"
+          ? line.quantity * source.rollsPerPalette
+          : line.quantity;
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      throw new AppError(400, "La quantité demandée est invalide.", "VALIDATION");
+    }
+    requested.set(line.productId, (requested.get(line.productId) ?? 0) + quantity);
   }
 
-  for (const [productId, rolls] of requested) {
+  for (const [productId, quantity] of requested) {
     const source = sourceProducts.get(productId)!;
-    if (rolls + (used.get(productId) ?? 0) > source.rolls) {
+    if (quantity + (used.get(productId) ?? 0) > source.quantity) {
       throw new AppError(400, `La quantité d’avoir dépasse celle de ${source.productName} sur la facture.`, "VALIDATION");
     }
   }
-  return [...requested.entries()].map(([productId, rolls]) => {
+  return [...requested.entries()].map(([productId, quantity]) => {
     const source = sourceProducts.get(productId)!;
     return {
       product: source.product,
       productName: source.productName,
       productReference: source.productReference,
-      rolls,
-      jetonsPerRollTenths: source.jetonsPerRollTenths,
+      rolls: quantity,
+      quantityUnit: source.quantityUnit,
+      ...(source.quantityUnit === "seaux"
+        ? { pointsPerUnitCents: source.pointsPerUnitCents }
+        : { jetonsPerRollTenths: source.jetonsPerRollTenths }),
     };
   });
 }
@@ -301,7 +353,7 @@ router.post(
         const used = await priorAvoirQuantities(originalInvoice._id, "approved", session);
         for (const line of avoir.products) {
           const source = sourceProducts.get(line.product.toString());
-          if (!source || (used.get(line.product.toString()) ?? 0) + line.rolls > source.rolls) {
+          if (!source || (used.get(line.product.toString()) ?? 0) + line.rolls > source.quantity) {
             throw new AppError(400, "Les quantités cumulées des avoirs dépassent la facture d’origine.", "VALIDATION");
           }
         }
@@ -311,10 +363,14 @@ router.post(
         const previousTotal = calculateYearlyPoints(previousInputs).totalPointsCents;
         const afterInputs = [
           ...previousInputs,
-          ...avoir.products.map((line) => ({
-            rolls: -line.rolls,
-            jetonsPerRollTenths: line.jetonsPerRollTenths,
-          })),
+          ...avoir.products.map((line) =>
+            line.pointsPerUnitCents != null
+              ? { bonusPointsCents: -line.rolls * line.pointsPerUnitCents }
+              : {
+                  rolls: -line.rolls,
+                  jetonsPerRollTenths: line.jetonsPerRollTenths!,
+                },
+          ),
         ];
         const nextTotal = calculateYearlyPoints(afterInputs).totalPointsCents;
         if (nextTotal > previousTotal) {

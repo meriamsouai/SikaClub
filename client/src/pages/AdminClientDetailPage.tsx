@@ -168,7 +168,7 @@ export function AdminClientDetailPage() {
                   <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-muted">
                     {invoice.products.map((product, index) => (
                       <li key={`${product.productId}-${index}`}>
-                        {product.productName} · {product.quantity} · {product.distributor}
+                        {product.productName} · {product.quantity} {product.quantityUnit} · {product.distributor}
                       </li>
                     ))}
                   </ul>

@@ -208,7 +208,7 @@ export function HistoryPage() {
                                 <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
                                   <p className="font-medium leading-5">{line.productName}</p>
                                   <p className="text-sm text-muted">
-                                    {line.quantity} {invoicesCopy.rolls}
+                                    {line.quantity} {line.quantityUnit === "seaux" ? invoicesCopy.igolflexBuckets : invoicesCopy.rolls}
                                   </p>
                                 </li>
                               ))}

@@ -205,7 +205,7 @@ export function AdminInvoicesPage() {
                 <ul className="mt-3 space-y-1 rounded-lg bg-canvas/70 px-3 py-2.5 text-sm">
                   {invoice.products.map((line) => (
                     <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
-                      {line.productName} · {line.distributor} · {line.quantity} rouleaux
+                      {line.productName} · {line.distributor} · {line.quantity} {line.quantityUnit}
                     </li>
                   ))}
                 </ul>
@@ -299,7 +299,7 @@ export function AdminInvoicesPage() {
                           {invoice.products.map((line) => (
                             <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
                               <span className="font-medium">{line.productName}</span>
-                              <span className="text-muted"> · {line.quantity} rouleaux</span>
+                              <span className="text-muted"> · {line.quantity} {line.quantityUnit}</span>
                             </li>
                           ))}
                         </ul>

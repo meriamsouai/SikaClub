@@ -29,13 +29,12 @@ test("points preview accepts product quantities without an invoice distributor",
   );
 });
 
-test("invoice and points preview accept an Igolflex quantity with its unit", () => {
+test("invoice and points preview accept an Igolflex quantity in seaux", () => {
   const line = {
     productId: "product-id",
     quantity: 1,
     quantityUnit: "rouleaux",
     igolflexQuantity: 2,
-    igolflexQuantityUnit: "palettes",
   };
   assert.equal(
     pointsPreviewSchema.safeParse({ lines: [line] }).success,
@@ -49,12 +48,12 @@ test("invoice and points preview accept an Igolflex quantity with its unit", () 
   );
 });
 
-test("invoice and points preview reject an Igolflex quantity without its unit", () => {
+test("invoice and points preview reject a nonpositive Igolflex seau quantity", () => {
   const line = {
     productId: "product-id",
     quantity: 1,
     quantityUnit: "rouleaux",
-    igolflexQuantity: 2,
+    igolflexQuantity: 0,
   };
   assert.equal(pointsPreviewSchema.safeParse({ lines: [line] }).success, false);
   assert.equal(

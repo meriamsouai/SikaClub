@@ -16,7 +16,8 @@ type AvoirProduct = {
   productId: string;
   productName: string;
   productReference: string;
-  rolls: number;
+  quantity: number;
+  quantityUnit: "rouleaux" | "seaux";
 };
 
 function invoiceProducts(invoice: PublicInvoice | undefined): AvoirProduct[] {
@@ -24,13 +25,14 @@ function invoiceProducts(invoice: PublicInvoice | undefined): AvoirProduct[] {
   const grouped = new Map<string, AvoirProduct>();
   for (const line of invoice.products) {
     const current = grouped.get(line.productId);
-    if (current) current.rolls += line.quantity;
+    if (current) current.quantity += line.quantity;
     else {
       grouped.set(line.productId, {
         productId: line.productId,
         productName: line.productName,
         productReference: line.productReference,
-        rolls: line.quantity,
+        quantity: line.quantity,
+        quantityUnit: line.quantityUnit,
       });
     }
   }
@@ -70,12 +72,12 @@ export function AvoirsPage() {
 
   const selectedInvoice = invoices.find((invoice) => invoice.id === invoiceId);
   const products = useMemo(() => invoiceProducts(selectedInvoice), [selectedInvoice]);
-  const usedRolls = useMemo(() => {
+  const usedQuantities = useMemo(() => {
     const used = new Map<string, number>();
     for (const avoir of avoirs) {
       if (avoir.originalInvoiceId !== invoiceId || avoir.status === "rejected") continue;
       for (const line of avoir.products) {
-        used.set(line.productId, (used.get(line.productId) ?? 0) + line.rolls);
+        used.set(line.productId, (used.get(line.productId) ?? 0) + line.quantity);
       }
     }
     return used;
@@ -88,7 +90,7 @@ export function AvoirsPage() {
       .map((product) => ({
         productId: product.productId,
         quantity: Number(quantities[product.productId] ?? 0),
-        quantityUnit: "rouleaux" as const,
+        quantityUnit: product.quantityUnit,
       }))
       .filter((line) => line.quantity > 0);
     if (lines.length === 0) {
@@ -153,13 +155,13 @@ export function AvoirsPage() {
             <fieldset className="space-y-3">
               <legend className="text-sm font-semibold text-ink">{copy.products}</legend>
               {products.map((product) => {
-                const available = Math.max(0, product.rolls - (usedRolls.get(product.productId) ?? 0));
+                const available = Math.max(0, product.quantity - (usedQuantities.get(product.productId) ?? 0));
                 return (
                   <label key={product.productId} className="grid items-center gap-2 rounded-lg bg-canvas p-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
                     <span className="min-w-0">
                       <span className="block font-medium text-ink">{product.productName}</span>
                       <span className="block text-xs text-muted">
-                        {copy.availableRolls}: {available}
+                        {copy.availableQuantity}: {available} {product.quantityUnit}
                       </span>
                     </span>
                     <span className="text-xs font-medium text-ink">
@@ -253,7 +255,7 @@ export function AvoirsPage() {
                 <ul className="mt-3 space-y-1 text-sm text-ink">
                   {avoir.products.map((product) => (
                     <li key={`${avoir.id}-${product.productId}`}>
-                      {product.productName} · {product.rolls} rouleaux
+                      {product.productName} · {product.quantity} {product.quantityUnit}
                     </li>
                   ))}
                 </ul>

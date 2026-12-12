@@ -44,12 +44,51 @@ function quantityToRolls(quantity: number, unit: "rouleaux" | "palettes", rollsP
   return rolls;
 }
 
+type InvoiceProductInput = {
+  product: mongoose.Types.ObjectId;
+  productName: string;
+  productReference: string;
+  distributor: string;
+  quantity: number;
+  quantityUnit: "rouleaux" | "seaux";
+  rollsPerPalette?: number;
+  jetonsPerRollTenths?: number;
+  pointsPerUnitCents?: number;
+};
+
+function pointsForQuantity(quantity: number, pointsPerUnitCents: number) {
+  const pointsCents = quantity * pointsPerUnitCents;
+  if (!Number.isSafeInteger(pointsCents) || pointsCents < 1) {
+    throw new AppError(400, "La quantité de points Igolflex est invalide.", "VALIDATION");
+  }
+  return pointsCents;
+}
+
 function snapshotPointValues(
   invoice: InvoiceDocument,
-  productsById: Map<string, { rollsPerPalette: number; jetonsPerRollTenths?: number | null }>,
+  productsById: Map<string, {
+    rollsPerPalette?: number | null;
+    jetonsPerRollTenths?: number | null;
+    pointsPerUnitCents?: number | null;
+  }>,
 ): ProductPointsInput[] {
   return invoice.products.map((line) => {
     const config = productsById.get(line.product.toString());
+    const pointsPerUnitCents =
+      line.pointsPerUnitCents ??
+      (line.quantityUnit === "seaux" ? config?.pointsPerUnitCents : undefined);
+    if (pointsPerUnitCents != null) {
+      if (
+        line.quantityUnit !== "seaux" ||
+        typeof pointsPerUnitCents !== "number" ||
+        !Number.isSafeInteger(pointsPerUnitCents) ||
+        pointsPerUnitCents <= 0
+      ) {
+        throw new AppError(400, `Configuration de points invalide pour ${line.productName}.`, "PRODUCT_CONFIG");
+      }
+      line.pointsPerUnitCents = pointsPerUnitCents;
+      return { bonusPointsCents: pointsForQuantity(line.quantity, pointsPerUnitCents) };
+    }
     const rollsPerPalette = line.rollsPerPalette ?? config?.rollsPerPalette;
     const jetonsPerRollTenths = line.jetonsPerRollTenths ?? config?.jetonsPerRollTenths;
     if (
@@ -80,8 +119,8 @@ router.get(
       ProductModel.findOne({
         active: true,
         isTurboBonus: true,
-        jetonsPerRollTenths: { $gt: 0 },
-        rollsPerPalette: { $gt: 0 },
+        unit: "seaux",
+        pointsPerUnitCents: { $gt: 0 },
       }),
     ]);
     res.json({
@@ -124,8 +163,8 @@ router.post(
         ? ProductModel.findOne({
             active: true,
             isTurboBonus: true,
-            jetonsPerRollTenths: { $gt: 0 },
-            rollsPerPalette: { $gt: 0 },
+            unit: "seaux",
+            pointsPerUnitCents: { $gt: 0 },
           })
         : Promise.resolve(null),
     ]);
@@ -138,10 +177,10 @@ router.post(
     const productMap = new Map(products.map((product) => [product._id.toString(), product]));
     const added = parsed.data.lines.flatMap((line) => {
       const product = productMap.get(line.productId);
-      if (!product?.jetonsPerRollTenths) {
+      if (!product?.jetonsPerRollTenths || !product.rollsPerPalette) {
         throw new AppError(400, "Configuration de points produit invalide.", "PRODUCT_CONFIG");
       }
-      const inputs = [
+      const inputs: ProductPointsInput[] = [
         {
           rolls: quantityToRolls(line.quantity, line.quantityUnit, product.rollsPerPalette),
           jetonsPerRollTenths: product.jetonsPerRollTenths,
@@ -149,18 +188,10 @@ router.post(
       ];
       if (line.igolflexQuantity !== undefined) {
         const bonusProduct = turboBonusProduct;
-        const bonusUnit = line.igolflexQuantityUnit;
-        if (!bonusProduct?.jetonsPerRollTenths || !bonusUnit) {
+        if (!bonusProduct?.pointsPerUnitCents) {
           throw new AppError(400, "Configuration de points Igolflex invalide.", "PRODUCT_CONFIG");
         }
-        inputs.push({
-          rolls: quantityToRolls(
-            line.igolflexQuantity,
-            bonusUnit,
-            bonusProduct.rollsPerPalette,
-          ),
-          jetonsPerRollTenths: bonusProduct.jetonsPerRollTenths,
-        });
+        inputs.push({ bonusPointsCents: pointsForQuantity(line.igolflexQuantity, bonusProduct.pointsPerUnitCents) });
       }
       return inputs;
     });
@@ -216,8 +247,8 @@ router.post(
         ? ProductModel.findOne({
             active: true,
             isTurboBonus: true,
-            jetonsPerRollTenths: { $gt: 0 },
-            rollsPerPalette: { $gt: 0 },
+            unit: "seaux",
+            pointsPerUnitCents: { $gt: 0 },
           })
         : Promise.resolve(null),
     ]);
@@ -231,20 +262,23 @@ router.post(
     const productMap = new Map(products.map((product) => [product._id.toString(), product]));
     const lines = parsed.data.lines.flatMap((line) => {
       const product = productMap.get(line.productId)!;
-      const invoiceLines = [
+      if (!product.rollsPerPalette || !product.jetonsPerRollTenths) {
+        throw new AppError(400, "Configuration de points produit invalide.", "PRODUCT_CONFIG");
+      }
+      const invoiceLines: InvoiceProductInput[] = [
         {
           product: product._id,
           productName: product.name,
           productReference: product.reference,
           distributor: line.distributor,
           quantity: quantityToRolls(line.quantity, line.quantityUnit, product.rollsPerPalette),
+          quantityUnit: "rouleaux" as const,
           rollsPerPalette: product.rollsPerPalette,
           jetonsPerRollTenths: product.jetonsPerRollTenths,
         },
       ];
       if (line.igolflexQuantity !== undefined && turboBonusProduct) {
-        const bonusUnit = line.igolflexQuantityUnit;
-        if (!turboBonusProduct.jetonsPerRollTenths || !bonusUnit) {
+        if (!turboBonusProduct.pointsPerUnitCents) {
           throw new AppError(400, "Configuration de points Igolflex invalide.", "PRODUCT_CONFIG");
         }
         invoiceLines.push({
@@ -252,13 +286,9 @@ router.post(
           productName: turboBonusProduct.name,
           productReference: turboBonusProduct.reference,
           distributor: line.distributor,
-          quantity: quantityToRolls(
-            line.igolflexQuantity,
-            bonusUnit,
-            turboBonusProduct.rollsPerPalette,
-          ),
-          rollsPerPalette: turboBonusProduct.rollsPerPalette,
-          jetonsPerRollTenths: turboBonusProduct.jetonsPerRollTenths,
+          quantity: line.igolflexQuantity,
+          quantityUnit: "seaux",
+          pointsPerUnitCents: turboBonusProduct.pointsPerUnitCents,
         });
       }
       return invoiceLines;

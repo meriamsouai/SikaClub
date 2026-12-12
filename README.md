@@ -47,7 +47,7 @@ The API uses MongoDB transactions for invoice approval and point spending, so `M
 
 ## Loyalty setup and legacy data
 
-The four seeded SikaShield products include their jetons-per-roll rate and rolls per palette. Sika Igolflex-115 EG is configured as a Turbo Bonus product (5 jetons per roll, 20 rolls per palette) and is collected as an optional add-on for each invoice product rather than offered as a main product choice.
+The four seeded SikaShield products include their jetons-per-roll rate and rolls per palette. Sika Igolflex-115 EG is configured as a Turbo Bonus product (1 point per seau) and is collected as an optional add-on for each invoice product rather than offered as a main product choice. These fixed Igolflex points do not add to the yearly roll-tier count.
 
 Before deploying the roll-based loyalty changes to a database with existing products or invoices, back up the database and run the one-time migration:
 
@@ -63,7 +63,7 @@ To add or update the Turbo Bonus product in an existing database, run:
 npm run migrate:igolflex
 ```
 
-The migration only upserts the Igolflex product configuration and does not change invoice or point records.
+The migration updates the Igolflex product configuration and removes its old roll/palette rates. It does not change existing invoice or point records.
 
 Loyalty totals use progressive yearly roll tiers. Jetons are issued into year-tagged lots, expire on December 31 of the following year, and are spent oldest first. Partners only receive jeton totals and tier/expiry information from the API.
 

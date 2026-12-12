@@ -48,10 +48,9 @@ const defaultProducts = [
   {
     reference: "SIKA-IGOLFLEX-115-EG",
     name: "Sika Igolflex-115 EG",
-    unit: "rouleaux",
+    unit: "seaux",
     imageUrl: "/images/igolflex.png",
-    jetonsPerRollTenths: 50,
-    rollsPerPalette: 20,
+    pointsPerUnitCents: 100,
     isTurboBonus: true,
   },
 ];
@@ -199,12 +198,22 @@ async function seed() {
           name: product.name,
           unit: product.unit,
           imageUrl: product.imageUrl,
-          jetonsPerRollTenths: product.jetonsPerRollTenths,
-          rollsPerPalette: product.rollsPerPalette,
+          ...(product.isTurboBonus
+            ? { pointsPerUnitCents: product.pointsPerUnitCents }
+            : {
+                jetonsPerRollTenths: product.jetonsPerRollTenths,
+                rollsPerPalette: product.rollsPerPalette,
+              }),
           isTurboBonus: product.isTurboBonus,
           active: true,
         },
-        $unset: { tiers: "", pointsPerUnit: "" },
+        $unset: {
+          tiers: "",
+          pointsPerUnit: "",
+          ...(product.isTurboBonus
+            ? { jetonsPerRollTenths: "", rollsPerPalette: "" }
+            : { pointsPerUnitCents: "" }),
+        },
       },
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     );

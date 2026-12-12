@@ -8,8 +8,9 @@ const productSchema = new Schema(
     unit: { type: String, required: true, trim: true, maxlength: 32, default: "rouleaux" },
     indicativePriceCents: { type: Number, min: 1 },
     coefficientBps: { type: Number, min: 0, max: 12_000 },
-    rollsPerPalette: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    rollsPerPalette: { type: Number, min: 1, validate: Number.isInteger },
     jetonsPerRollTenths: { type: Number, min: 1, validate: Number.isInteger },
+    pointsPerUnitCents: { type: Number, min: 1, validate: Number.isInteger },
     isTurboBonus: { type: Boolean, default: false, required: true },
     active: { type: Boolean, default: true, required: true },
   },
@@ -25,11 +26,12 @@ export type PublicProduct = {
   name: string;
   imageUrl: string;
   unit: string;
-  rollsPerPalette: number;
+  rollsPerPalette?: number;
 };
 
 export type AdminProduct = PublicProduct & {
   jetonsPerRollTenths?: number;
+  pointsPerUnitCents?: number;
   isTurboBonus: boolean;
   active: boolean;
 };
@@ -41,7 +43,7 @@ function publicProductFields(product: ProductDocument): PublicProduct {
     name: product.name,
     imageUrl: product.imageUrl ?? "",
     unit: product.unit,
-    rollsPerPalette: product.rollsPerPalette,
+    rollsPerPalette: product.rollsPerPalette ?? undefined,
   };
 }
 
@@ -53,6 +55,7 @@ export function toAdminProduct(product: ProductDocument): AdminProduct {
   return {
     ...publicProductFields(product),
     jetonsPerRollTenths: product.jetonsPerRollTenths ?? undefined,
+    pointsPerUnitCents: product.pointsPerUnitCents ?? undefined,
     isTurboBonus: product.isTurboBonus,
     active: product.active,
   };

@@ -118,7 +118,7 @@ export function AdminAvoirsPage() {
               <ul className="mt-3 space-y-1 rounded-lg bg-canvas p-3 text-sm text-ink">
                 {avoir.products.map((product) => (
                   <li key={`${avoir.id}-${product.productId}`}>
-                    {product.productName} · {product.rolls} rouleaux
+                    {product.productName} · {product.quantity} {product.quantityUnit}
                   </li>
                 ))}
               </ul>

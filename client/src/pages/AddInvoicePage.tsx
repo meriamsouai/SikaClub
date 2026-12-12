@@ -17,7 +17,6 @@ type InvoiceLineDraft = {
   quantityUnit: "rouleaux" | "palettes";
   igolflexIncluded: boolean;
   igolflexQuantity: string;
-  igolflexQuantityUnit: "rouleaux" | "palettes";
 };
 
 type LineWizardStep = "product" | "distributor" | "quantity" | "turboBonus";
@@ -34,7 +33,6 @@ function emptyLineDraft(): Omit<InvoiceLineDraft, "key"> {
     quantityUnit: "rouleaux",
     igolflexIncluded: false,
     igolflexQuantity: "",
-    igolflexQuantityUnit: "rouleaux",
   };
 }
 
@@ -181,7 +179,6 @@ export function AddInvoicePage() {
         quantityUnit,
         igolflexIncluded,
         igolflexQuantity,
-        igolflexQuantityUnit,
       }) => ({
         productId,
         quantity: Number(quantity),
@@ -189,7 +186,6 @@ export function AddInvoicePage() {
         ...(igolflexIncluded
           ? {
               igolflexQuantity: Number(igolflexQuantity),
-              igolflexQuantityUnit,
             }
           : {}),
       })),
@@ -260,7 +256,6 @@ export function AddInvoicePage() {
       quantityUnit: line.quantityUnit,
       igolflexIncluded: line.igolflexIncluded,
       igolflexQuantity: line.igolflexQuantity,
-      igolflexQuantityUnit: line.igolflexQuantityUnit,
     });
     setIgolflexChoice("ask");
     setEditingKey(line.key);
@@ -433,7 +428,6 @@ export function AddInvoicePage() {
           ...(line.igolflexIncluded
             ? {
                 igolflexQuantity: Number(line.igolflexQuantity),
-                igolflexQuantityUnit: line.igolflexQuantityUnit,
               }
             : {}),
         })),
@@ -694,25 +688,6 @@ export function AddInvoicePage() {
                         <p className="text-sm font-semibold text-ink">{copy.igolflexProductName}</p>
                       </div>
                       <label className="block text-sm font-medium text-ink">
-                        <span className="font-medium text-[#6C1A1A]">{copy.unitLabel}</span>
-                        <select
-                          value={draft.igolflexQuantityUnit}
-                          onChange={(event) =>
-                            setDraft((current) => ({
-                              ...current,
-                              igolflexQuantityUnit: event.target.value as InvoiceLineDraft["igolflexQuantityUnit"],
-                            }))
-                          }
-                          className={`${inputClass} font-normal text-ink`}
-                        >
-                          <option value="rouleaux">{copy.quantityRolls}</option>
-                          <option value="palettes">
-                            {copy.quantityPalettes} ({turboBonusProduct?.rollsPerPalette ?? 20}{" "}
-                            {copy.quantityRolls.toLowerCase()})
-                          </option>
-                        </select>
-                      </label>
-                      <label className="block text-sm font-medium text-ink">
                         <span className="font-medium text-[#6C1A1A]">{copy.igolflexQuantityLabel}</span>
                         <input
                           type="number"
@@ -779,11 +754,6 @@ export function AddInvoicePage() {
                     lines.map((line) => {
                       const product = products.find((item) => item.id === line.productId);
                       const rolls = Number(line.quantity) * (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
-                      const igolflexRolls =
-                        Number(line.igolflexQuantity) *
-                        (line.igolflexQuantityUnit === "palettes"
-                          ? (turboBonusProduct?.rollsPerPalette ?? 0)
-                          : 1);
                       return (
                         <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
@@ -800,11 +770,7 @@ export function AddInvoicePage() {
                             </p>
                             {line.igolflexIncluded ? (
                               <p className="mt-1 text-xs font-medium text-[#6C1A1A]">
-                                {copy.igolflexBonus}: {line.igolflexQuantity}{" "}
-                                {line.igolflexQuantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
-                                {line.igolflexQuantityUnit === "palettes"
-                                  ? ` (${igolflexRolls} ${copy.quantityRolls.toLowerCase()})`
-                                  : ""}
+                                {copy.igolflexBonus}: {line.igolflexQuantity} {copy.igolflexBuckets}
                               </p>
                             ) : null}
                           </div>
@@ -876,11 +842,6 @@ export function AddInvoicePage() {
                   const rolls =
                     Number(line.quantity) *
                     (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
-                  const igolflexRolls =
-                    Number(line.igolflexQuantity) *
-                    (line.igolflexQuantityUnit === "palettes"
-                      ? (turboBonusProduct?.rollsPerPalette ?? 0)
-                      : 1);
                   return (
                     <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
                       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
@@ -897,11 +858,7 @@ export function AddInvoicePage() {
                         </p>
                         {line.igolflexIncluded ? (
                           <p className="mt-1 text-xs font-medium text-[#6C1A1A]">
-                            {copy.igolflexBonus}: {line.igolflexQuantity}{" "}
-                            {line.igolflexQuantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
-                            {line.igolflexQuantityUnit === "palettes"
-                              ? ` (${igolflexRolls} ${copy.quantityRolls.toLowerCase()})`
-                              : ""}
+                            {copy.igolflexBonus}: {line.igolflexQuantity} {copy.igolflexBuckets}
                           </p>
                         ) : null}
                       </div>

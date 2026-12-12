@@ -80,7 +80,7 @@ export function InvoiceHistoryPage() {
                     <ul className="space-y-1">
                       {invoice.products.map((line) => (
                         <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
-                          {line.productName} · {line.distributor} · {line.quantity} rouleaux
+                          {line.productName} · {line.distributor} · {line.quantity} {line.quantityUnit}
                         </li>
                       ))}
                     </ul>

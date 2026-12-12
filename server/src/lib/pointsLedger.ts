@@ -348,7 +348,7 @@ export async function getYearlyPointInputs(userId: UserId, year: number, session
   const avoirs = await avoirQuery;
   const missingRateIds = invoices.flatMap((invoice) =>
     invoice.products
-      .filter((line) => line.jetonsPerRollTenths === undefined)
+      .filter((line) => line.pointsPerUnitCents == null && line.jetonsPerRollTenths == null)
       .map((line) => line.product),
   );
   const productsQuery = ProductModel.find({ _id: { $in: missingRateIds } }).select("jetonsPerRollTenths");
@@ -359,6 +359,9 @@ export async function getYearlyPointInputs(userId: UserId, year: number, session
 
   const invoiceInputs = invoices.flatMap((invoice) =>
     invoice.products.map((line) => {
+      if (line.pointsPerUnitCents != null) {
+        return { bonusPointsCents: line.quantity * line.pointsPerUnitCents };
+      }
       const rate = line.jetonsPerRollTenths ?? productRates.get(line.product.toString());
       if (!rate || !Number.isSafeInteger(rate)) {
         throw new Error(`Missing jetons-per-roll snapshot for product ${line.productReference}.`);
@@ -369,10 +372,14 @@ export async function getYearlyPointInputs(userId: UserId, year: number, session
   return [
     ...invoiceInputs,
     ...avoirs.flatMap((avoir) =>
-      avoir.products.map((line) => ({
-        rolls: -line.rolls,
-        jetonsPerRollTenths: line.jetonsPerRollTenths,
-      })),
+      avoir.products.map((line) =>
+        line.pointsPerUnitCents != null
+          ? { bonusPointsCents: -line.rolls * line.pointsPerUnitCents }
+          : {
+              rolls: -line.rolls,
+              jetonsPerRollTenths: line.jetonsPerRollTenths!,
+            },
+      ),
     ),
   ];
 }

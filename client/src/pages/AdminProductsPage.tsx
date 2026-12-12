@@ -66,7 +66,7 @@ export function AdminProductsPage() {
       jetonsPerRoll: product.jetonsPerRollTenths === undefined
         ? ""
         : (product.jetonsPerRollTenths / 10).toFixed(1),
-      rollsPerPalette: String(product.rollsPerPalette),
+      rollsPerPalette: String(product.rollsPerPalette ?? ""),
       active: product.active,
     });
     setNotice(null);
@@ -152,7 +152,7 @@ export function AdminProductsPage() {
               <tr>
                 <th className="px-4 py-3">{copy.productReference}</th>
                 <th className="px-4 py-3">{copy.productName}</th>
-                <th className="px-4 py-3">{copy.jetonsPerRoll}</th>
+                <th className="px-4 py-3">{copy.productPointsRate}</th>
                 <th className="px-4 py-3">{copy.rollsPerPalette}</th>
                 <th className="px-4 py-3">{copy.actions}</th>
               </tr>
@@ -177,15 +177,19 @@ export function AdminProductsPage() {
                     </div>
                   </td>
                   <td className="px-3 py-2.5">
-                    {product.jetonsPerRollTenths === undefined
-                      ? "—"
-                      : (product.jetonsPerRollTenths / 10).toFixed(1)}
+                    {product.isTurboBonus && product.pointsPerUnitCents !== undefined
+                      ? `${product.pointsPerUnitCents / 100} point / seau`
+                      : product.jetonsPerRollTenths === undefined
+                        ? "—"
+                        : `${(product.jetonsPerRollTenths / 10).toFixed(1)} jetons / rouleau`}
                   </td>
-                  <td className="px-3 py-2.5">{product.rollsPerPalette}</td>
+                  <td className="px-3 py-2.5">{product.rollsPerPalette ?? "—"}</td>
                   <td className="px-3 py-2.5">
-                    <button type="button" onClick={() => edit(product)} className="font-semibold text-sika-red-dark hover:underline">
-                      {copy.edit}
-                    </button>
+                    {product.isTurboBonus ? "—" : (
+                      <button type="button" onClick={() => edit(product)} className="font-semibold text-sika-red-dark hover:underline">
+                        {copy.edit}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

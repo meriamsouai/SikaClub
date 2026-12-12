@@ -1,7 +1,6 @@
-export type ProductPointsInput = {
-  rolls: number;
-  jetonsPerRollTenths: number;
-};
+export type ProductPointsInput =
+  | { rolls: number; jetonsPerRollTenths: number }
+  | { bonusPointsCents: number };
 
 export const POINTS_TIERS = [
   { name: "Fer", fromRoll: 1, throughRoll: 200, multiplierTenths: 10 },
@@ -32,7 +31,15 @@ function roundHalfUp(numerator: bigint, denominator: bigint): bigint {
 export function calculateYearlyPoints(products: ProductPointsInput[]) {
   let rolls = 0n;
   let basePointsTenths = 0n;
+  let bonusPointsCents = 0n;
   for (const product of products) {
+    if ("bonusPointsCents" in product) {
+      if (!Number.isSafeInteger(product.bonusPointsCents)) {
+        throw new Error("Invalid fixed points configuration.");
+      }
+      bonusPointsCents += BigInt(product.bonusPointsCents);
+      continue;
+    }
     if (
       !Number.isSafeInteger(product.rolls) ||
       product.rolls === 0 ||
@@ -58,8 +65,12 @@ export function calculateYearlyPoints(products: ProductPointsInput[]) {
     multiplierSumTenths += rollsInTier * BigInt(tier.multiplierTenths);
   }
 
-  const totalPointsCentsBig =
+  const rollPointsCents =
     rolls === 0n ? 0n : roundHalfUp(basePointsTenths * multiplierSumTenths, rolls);
+  const totalPointsCentsBig = rollPointsCents + bonusPointsCents;
+  if (totalPointsCentsBig < 0n) {
+    throw new Error("Point returns cannot exceed the yearly points total.");
+  }
   if (totalPointsCentsBig > MAX_SAFE_BIGINT) {
     throw new Error("Yearly point total exceeds the supported range.");
   }

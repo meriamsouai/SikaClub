@@ -8,7 +8,9 @@ const avoirProductSchema = new Schema(
     productName: { type: String, required: true, trim: true },
     productReference: { type: String, required: true, trim: true },
     rolls: { type: Number, required: true, min: 1, validate: Number.isInteger },
-    jetonsPerRollTenths: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    quantityUnit: { type: String, enum: ["rouleaux", "seaux"], default: "rouleaux", required: true },
+    jetonsPerRollTenths: { type: Number, min: 1, validate: Number.isInteger },
+    pointsPerUnitCents: { type: Number, min: 1, validate: Number.isInteger },
   },
   { _id: false },
 );
@@ -43,7 +45,13 @@ export type PublicAvoir = {
   originalInvoiceId: string;
   originalInvoiceReference?: string;
   reference: string;
-  products: Array<{ productId: string; productName: string; productReference: string; rolls: number }>;
+  products: Array<{
+    productId: string;
+    productName: string;
+    productReference: string;
+    quantity: number;
+    quantityUnit: "rouleaux" | "seaux";
+  }>;
   fileUrls: string[];
   status: AvoirStatus;
   pointsDeducted: number;
@@ -69,7 +77,8 @@ export function toPublicAvoir(
       productId: line.product.toString(),
       productName: line.productName,
       productReference: line.productReference,
-      rolls: line.rolls,
+      quantity: line.rolls,
+      quantityUnit: line.quantityUnit,
     })),
     fileUrls: avoir.fileUrls,
     status: avoir.status,
