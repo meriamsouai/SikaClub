@@ -138,9 +138,9 @@ export function AdminShell() {
           <header className="flex items-center justify-between gap-3 border-b border-sika-yellow/50 bg-gradient-to-r from-sika-yellow-soft/80 via-white to-white px-3 py-2.5 sm:px-5">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink sm:text-base">
-                {messages.dashboard.hello}, {user?.firstName} {user?.surname}
+                {messages.dashboard.hello},{" "}
+                <span className="text-sky-700">{user?.firstName}</span>
               </p>
-              <p className="hidden truncate text-xs text-muted sm:block">{messages.admin.workspace}</p>
             </div>
             <div className="flex items-center gap-3">
               <button

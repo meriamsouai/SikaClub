@@ -96,6 +96,7 @@ export function ChangePasswordCard({ defaultOpen = false }: ChangePasswordCardPr
               autoComplete="current-password"
               value={currentPassword}
               onChange={setCurrentPassword}
+              disabled={submitting}
               required
               requiredMark
               showLabel={messages.auth.showPassword}
@@ -108,6 +109,7 @@ export function ChangePasswordCard({ defaultOpen = false }: ChangePasswordCardPr
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={setNewPassword}
+                disabled={!currentPassword || submitting}
                 required
                 requiredMark
                 showLabel={messages.auth.showPassword}
@@ -119,6 +121,7 @@ export function ChangePasswordCard({ defaultOpen = false }: ChangePasswordCardPr
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={setConfirmPassword}
+                disabled={!currentPassword || submitting}
                 required
                 requiredMark
                 showLabel={messages.auth.showPassword}

@@ -92,20 +92,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="relative overflow-hidden rounded-2xl border border-sika-yellow/60 bg-gradient-to-r from-sika-yellow-soft via-white to-white px-5 py-6 shadow-sm sm:px-7">
-        <div aria-hidden="true" className="absolute -right-8 -top-14 h-44 w-44 rounded-full bg-sika-red/5 blur-2xl" />
-        <div className="relative">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-sika-red-dark">
-            {messages.dashboard.profile}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {user.firstName} {user.surname}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{user.companyName || user.email}</p>
-        </div>
-      </header>
-
+    <div className="-mx-4 -my-6 min-h-full space-y-6 bg-gradient-to-br from-sika-yellow-soft/70 via-canvas to-sky-50/50 px-4 py-6 sm:-mx-6 sm:px-6 lg:-mx-10 lg:-my-10 lg:px-10 lg:py-10">
       <section className="overflow-hidden rounded-2xl border border-sika-yellow/50 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-sika-yellow/40 bg-gradient-to-r from-sika-yellow-soft/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
@@ -233,7 +220,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <ChangePasswordCard />
+      <ChangePasswordCard defaultOpen />
     </div>
   );
 }

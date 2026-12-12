@@ -10,6 +10,7 @@ type PasswordFieldProps = {
   large?: boolean;
   required?: boolean;
   requiredMark?: boolean;
+  disabled?: boolean;
   showLabel: string;
   hideLabel: string;
 };
@@ -23,6 +24,7 @@ export function PasswordField({
   large = false,
   required = false,
   requiredMark = false,
+  disabled = false,
   showLabel,
   hideLabel,
 }: PasswordFieldProps) {
@@ -37,6 +39,7 @@ export function PasswordField({
         type={visible ? "text" : "password"}
         required={required}
         requiredMark={requiredMark}
+        disabled={disabled}
         autoComplete={autoComplete}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -44,7 +47,8 @@ export function PasswordField({
       />
       <button
         type="button"
-        className={`absolute right-3 text-muted hover:text-ink ${large ? "top-[2.7rem]" : "top-9"}`}
+        className={`absolute right-3 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 ${large ? "top-[2.7rem]" : "top-9"}`}
+        disabled={disabled}
         aria-label={visible ? hideLabel : showLabel}
         aria-pressed={visible}
         onClick={() => setVisible((current) => !current)}
