@@ -8,6 +8,8 @@ type PasswordFieldProps = {
   onChange: (value: string) => void;
   autoComplete?: string;
   large?: boolean;
+  required?: boolean;
+  requiredMark?: boolean;
   showLabel: string;
   hideLabel: string;
 };
@@ -19,6 +21,8 @@ export function PasswordField({
   onChange,
   autoComplete = "current-password",
   large = false,
+  required = false,
+  requiredMark = false,
   showLabel,
   hideLabel,
 }: PasswordFieldProps) {
@@ -31,6 +35,8 @@ export function PasswordField({
         label={label}
         name={name}
         type={visible ? "text" : "password"}
+        required={required}
+        requiredMark={requiredMark}
         autoComplete={autoComplete}
         value={value}
         onChange={(event) => onChange(event.target.value)}

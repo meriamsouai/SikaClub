@@ -28,6 +28,7 @@ export function AdminShell() {
 
   const navItems = [
     { to: "/admin", label: messages.admin.dashboard },
+    { to: "/admin/compte", label: messages.admin.myAccount },
     { to: "/admin/comptes-en-attente", label: messages.admin.pending },
     { to: "/admin/factures", label: messages.admin.invoices },
     { to: "/admin/echanges", label: messages.admin.redemptions },

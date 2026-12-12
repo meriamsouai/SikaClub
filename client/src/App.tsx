@@ -4,6 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { AdminRoute, GuestRoute, ProtectedRoute } from "./components/RouteGuards";
 import { AddInvoicePage } from "./pages/AddInvoicePage";
 import { AdminAdsPage } from "./pages/AdminAdsPage";
+import { AdminAccountPage } from "./pages/AdminAccountPage";
 import { AdminAuditLogPage } from "./pages/AdminAuditLogPage";
 import { AdminClientsPage } from "./pages/AdminClientsPage";
 import { AdminClientDetailPage } from "./pages/AdminClientDetailPage";
@@ -46,6 +47,7 @@ export function App() {
       <Route element={<AdminRoute />}>
         <Route element={<AdminShell />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/admin/compte" element={<AdminAccountPage />} />
           <Route path="/admin/comptes-en-attente" element={<AdminPendingPage />} />
           <Route path="/admin/factures" element={<AdminInvoicesPage />} />
           <Route path="/admin/produits" element={<AdminProductsPage />} />
