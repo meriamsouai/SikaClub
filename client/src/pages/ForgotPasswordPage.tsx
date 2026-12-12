@@ -69,7 +69,7 @@ export function ForgotPasswordPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-12 w-full items-center justify-center rounded-md bg-sika-red px-4 text-lg font-semibold text-white transition-colors hover:bg-sika-red-dark disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-12 w-full items-center justify-center rounded-md bg-sika-red px-4 text-lg font-semibold text-white transition-colors hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? messages.auth.sendingReset : messages.auth.sendResetLink}
         </button>

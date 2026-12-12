@@ -16,10 +16,10 @@ export function AdminPageTabs({ formLabel, listLabel, active, onChange }: AdminP
         role="tab"
         aria-selected={active === "form"}
         onClick={() => onChange("form")}
-        className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sika-red/30 ${
+        className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D2A00]/30 ${
           active === "form"
-            ? "bg-white text-sika-red-dark shadow-sm ring-1 ring-sika-yellow/40"
-            : "text-muted hover:bg-white/70 hover:text-ink"
+            ? "bg-white text-[#4D2A00] shadow-sm ring-1 ring-[#4D2A00]/20"
+            : "text-muted hover:bg-white/70 hover:text-[#4D2A00]"
         }`}
       >
         {formLabel}
@@ -29,10 +29,10 @@ export function AdminPageTabs({ formLabel, listLabel, active, onChange }: AdminP
         role="tab"
         aria-selected={active === "list"}
         onClick={() => onChange("list")}
-        className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sika-red/30 ${
+        className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D2A00]/30 ${
           active === "list"
-            ? "bg-white text-sika-red-dark shadow-sm ring-1 ring-sika-yellow/40"
-            : "text-muted hover:bg-white/70 hover:text-ink"
+            ? "bg-white text-[#4D2A00] shadow-sm ring-1 ring-[#4D2A00]/20"
+            : "text-muted hover:bg-white/70 hover:text-[#4D2A00]"
         }`}
       >
         {listLabel}

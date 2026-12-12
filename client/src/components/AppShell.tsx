@@ -9,7 +9,7 @@ import { getMyPoints } from "../lib/api";
 
 function topNavClass(active: boolean) {
   return `text-sm font-bold uppercase tracking-wide transition-colors sm:text-base ${
-    active ? "text-sika-red" : "text-ink hover:text-sika-red"
+    active ? "text-[#4D2A00]" : "text-ink hover:text-[#4D2A00]"
   }`;
 }
 
@@ -92,7 +92,7 @@ export function AppShell() {
             <div className="min-w-0">
               <p className="truncate text-base font-semibold sm:text-lg">
                 {messages.dashboard.hello},{" "}
-                <span className="text-sika-red">
+                <span className="text-[#4D2A00]">
                   {user?.firstName} {user?.surname}
                 </span>
               </p>
@@ -104,7 +104,7 @@ export function AppShell() {
             <div className="shrink-0 border-l border-line pl-3 sm:pl-5">
               <p className="text-xs font-bold leading-4 text-ink sm:text-sm">{messages.dashboard.points}</p>
               <div className="mt-0.5 flex items-center gap-1.5">
-                <p className="text-2xl font-bold tabular-nums leading-none text-sika-red sm:text-3xl">
+                <p className="text-2xl font-bold tabular-nums leading-none text-[#4D2A00] sm:text-3xl">
                   {formatPoints(pointsBalance, locale)}
                 </p>
                 <img src="/images/currency.png" alt="" className="h-6 w-6 object-contain sm:h-7 sm:w-7" />
@@ -153,7 +153,7 @@ export function AppShell() {
                         to={item.to}
                         className={`block px-4 py-2.5 text-sm font-semibold ${
                           location.pathname === item.to
-                            ? "bg-sika-yellow-soft text-sika-red"
+                            ? "bg-[#4D2A00]/5 text-[#4D2A00]"
                             : "text-ink hover:bg-canvas"
                         }`}
                         onClick={() => setAccountOpen(false)}
@@ -167,7 +167,7 @@ export function AppShell() {
                   <Link
                     role="menuitem"
                     to="/profil"
-                    className="block px-4 py-2.5 text-sm font-semibold text-ink hover:bg-sika-yellow-soft hover:text-sika-red"
+                    className="block px-4 py-2.5 text-sm font-semibold text-ink hover:bg-[#4D2A00]/5 hover:text-[#4D2A00]"
                     onClick={() => setAccountOpen(false)}
                   >
                     {messages.dashboard.editProfile}
@@ -175,7 +175,7 @@ export function AppShell() {
                   <button
                     type="button"
                     role="menuitem"
-                    className="block w-full px-4 py-2.5 text-left text-sm font-semibold text-sika-red hover:bg-sika-yellow-soft"
+                    className="block w-full px-4 py-2.5 text-left text-sm font-semibold text-[#4D2A00] hover:bg-[#4D2A00]/5"
                     onClick={() => void handleLogout()}
                   >
                     {messages.nav.logout}

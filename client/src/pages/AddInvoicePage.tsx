@@ -440,8 +440,8 @@ export function AddInvoicePage() {
                       key={product.id}
                       type="button"
                       onClick={() => selectProduct(product.id)}
-                      className={`overflow-hidden rounded-xl border-2 bg-white text-left transition-all hover:border-sika-red hover:shadow-md ${
-                        draft.productId === product.id ? "border-sika-red shadow-md ring-2 ring-sika-red/20" : "border-ink/20"
+                      className={`overflow-hidden rounded-xl border-2 bg-white text-left transition-all hover:border-[#4D2A00] hover:shadow-md ${
+                        draft.productId === product.id ? "border-[#4D2A00] shadow-md ring-2 ring-[#4D2A00]/20" : "border-ink/20"
                       }`}
                     >
                       <div className="aspect-[4/3] bg-canvas">
@@ -460,8 +460,8 @@ export function AddInvoicePage() {
                       key={item.name}
                       type="button"
                       onClick={() => selectDistributor(item.name)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-white p-3 text-center transition-all hover:border-sika-red hover:shadow-md ${
-                        draft.distributor === item.name ? "border-sika-red shadow-md ring-2 ring-sika-red/20" : "border-ink/20"
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-white p-3 text-center transition-all hover:border-[#4D2A00] hover:shadow-md ${
+                        draft.distributor === item.name ? "border-[#4D2A00] shadow-md ring-2 ring-[#4D2A00]/20" : "border-ink/20"
                       }`}
                     >
                       <DistributorLogo name={item.name} logoUrl={item.logoUrl} />
@@ -521,7 +521,7 @@ export function AddInvoicePage() {
                   <button
                     type="button"
                     onClick={addOrUpdateLine}
-                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white hover:bg-sika-red-dark"
+                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white hover:bg-[#4D2A00]"
                   >
                     {editingKey ? copy.confirmLine : copy.addProduct}
                   </button>
@@ -580,7 +580,7 @@ export function AddInvoicePage() {
                               title={copy.editLine}
                               aria-label={copy.editLine}
                               onClick={() => editLine(line)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-ink hover:border-sika-red hover:text-sika-red"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-ink hover:border-[#4D2A00] hover:text-[#4D2A00]"
                             >
                               <span aria-hidden="true">✎</span>
                             </button>
@@ -589,7 +589,7 @@ export function AddInvoicePage() {
                               title={copy.removeLine}
                               aria-label={copy.removeLine}
                               onClick={() => removeLine(line.key)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-sika-red hover:border-sika-red hover:bg-sika-yellow-soft"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-white text-[#4D2A00] hover:border-[#4D2A00] hover:bg-[#4D2A00]/5"
                             >
                               <span aria-hidden="true">×</span>
                             </button>
@@ -610,7 +610,7 @@ export function AddInvoicePage() {
                       type="button"
                       onClick={continueToUpload}
                       disabled={lines.length === 0}
-                      className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-sika-red-dark disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {copy.continueToUpload}
                     </button>
@@ -654,7 +654,7 @@ export function AddInvoicePage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={files.length >= MAX_INVOICE_FILES}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-sika-red disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {files.length ? copy.addMoreFiles : copy.chooseFile}
               </button>
@@ -690,7 +690,7 @@ export function AddInvoicePage() {
                 <button
                   type="button"
                   onClick={continueToReview}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-sika-red-dark"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-5 text-sm font-semibold text-white hover:bg-[#4D2A00]"
                 >
                   {copy.continueToSubmit}
                 </button>
@@ -750,7 +750,7 @@ export function AddInvoicePage() {
                 <button
                   type="submit"
                   disabled={submitting || loading}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-6 text-sm font-semibold text-white hover:bg-sika-red-dark disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-sika-red px-6 text-sm font-semibold text-white hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}
                 </button>

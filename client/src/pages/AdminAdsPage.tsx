@@ -264,7 +264,7 @@ export function AdminAdsPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-10 items-center rounded-md bg-sika-red px-4 text-sm font-semibold text-white hover:bg-sika-red-dark disabled:opacity-60"
+              className="inline-flex h-10 items-center rounded-md bg-sika-red px-4 text-sm font-semibold text-white hover:bg-[#4D2A00] disabled:opacity-60"
             >
               {submitting ? copy.saving : editingId ? copy.saveAd : copy.createAd}
             </button>

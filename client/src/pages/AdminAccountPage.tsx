@@ -12,7 +12,7 @@ export function AdminAccountPage() {
         description={messages.admin.myAccountDescription}
       />
       <div className="max-w-3xl">
-        <ChangePasswordCard defaultOpen />
+        <ChangePasswordCard />
       </div>
     </div>
   );

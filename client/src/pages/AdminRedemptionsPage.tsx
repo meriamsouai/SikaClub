@@ -113,7 +113,7 @@ export function AdminRedemptionsPage() {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => void setStatus(item.id, "cancelled")}
-                          className="inline-flex h-8 items-center rounded-md border border-red-200 px-2.5 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
+                          className="inline-flex h-8 items-center rounded-md border border-[#4D2A00]/20 px-2.5 text-xs font-semibold text-[#4D2A00] hover:bg-[#4D2A00]/5 disabled:opacity-60"
                         >
                           {messages.admin.cancelRedemption}
                         </button>

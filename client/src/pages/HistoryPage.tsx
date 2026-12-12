@@ -116,8 +116,8 @@ export function HistoryPage() {
           onClick={() => setTab("factures")}
           className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "factures"
-              ? "bg-sika-red text-white"
-              : "text-muted hover:bg-canvas hover:text-ink"
+              ? "bg-[#4D2A00] text-white"
+              : "text-muted hover:bg-canvas hover:text-[#4D2A00]"
           }`}
         >
           {messages.nav.invoices}
@@ -127,8 +127,8 @@ export function HistoryPage() {
           onClick={() => setTab("points")}
           className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "points"
-              ? "bg-sika-red text-white"
-              : "text-muted hover:bg-canvas hover:text-ink"
+              ? "bg-[#4D2A00] text-white"
+              : "text-muted hover:bg-canvas hover:text-[#4D2A00]"
           }`}
         >
           {messages.nav.points}
@@ -138,8 +138,8 @@ export function HistoryPage() {
           onClick={() => setTab("echanges")}
           className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
             tab === "echanges"
-              ? "bg-sika-red text-white"
-              : "text-muted hover:bg-canvas hover:text-ink"
+              ? "bg-[#4D2A00] text-white"
+              : "text-muted hover:bg-canvas hover:text-[#4D2A00]"
           }`}
         >
           {giftsCopy.myRedemptions}

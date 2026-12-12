@@ -131,7 +131,7 @@ export function GiftsPage() {
                   type="button"
                   disabled={!affordable || busyId === gift.id}
                   onClick={() => setPendingGift(gift)}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-md bg-sika-red px-3 text-sm font-semibold text-white hover:bg-sika-red-dark disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-md bg-sika-red px-3 text-sm font-semibold text-white hover:bg-[#4D2A00] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busyId === gift.id ? copy.redeeming : copy.redeem}
                 </button>

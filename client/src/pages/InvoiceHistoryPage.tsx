@@ -42,7 +42,7 @@ export function InvoiceHistoryPage() {
         </div>
         <Link
           to="/factures/nouvelle"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-sika-red px-4 text-sm font-semibold text-white hover:bg-sika-red-dark"
+          className="inline-flex h-10 items-center justify-center rounded-md bg-sika-red px-4 text-sm font-semibold text-white hover:bg-[#4D2A00]"
         >
           {messages.nav.addInvoice}
         </Link>
