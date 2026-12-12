@@ -43,7 +43,11 @@ const invoiceSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     distributor: { type: String, required: true, trim: true, maxlength: 120 },
-    invoiceDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+    invoiceDate: {
+      type: String,
+      default: "",
+      validate: (value: string) => value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value),
+    },
     products: { type: [invoiceLineSchema], required: true, default: [] },
     fileUrl: { type: String, required: true, trim: true },
     fileUrls: { type: [String], required: true, default: [] },
@@ -129,7 +133,7 @@ export function toPublicInvoice(
     userName: user ? `${user.firstName} ${user.surname}` : undefined,
     companyName: user?.companyName,
     distributor: invoice.distributor,
-    invoiceDate: invoice.invoiceDate,
+    invoiceDate: invoice.invoiceDate ?? "",
     products: invoice.products.map((line) => ({
       productId: line.product.toString(),
       productName: line.productName,

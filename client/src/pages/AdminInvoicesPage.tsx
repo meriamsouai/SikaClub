@@ -38,6 +38,7 @@ export function AdminInvoicesPage() {
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [invoiceAmounts, setInvoiceAmounts] = useState<Record<string, string>>({});
+  const [invoiceDates, setInvoiceDates] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -48,6 +49,9 @@ export function AdminInvoicesPage() {
         getReviewedInvoices(),
       ]);
       setPending(pendingResult.invoices);
+      setInvoiceDates(
+        Object.fromEntries(pendingResult.invoices.map((invoice) => [invoice.id, invoice.invoiceDate ?? ""])),
+      );
       setReviewed(reviewedResult.invoices);
     } catch (err) {
       setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : messages.admin.loadFailed);
@@ -75,7 +79,11 @@ export function AdminInvoicesPage() {
     try {
       const result =
         type === "approve"
-          ? await approveInvoice(invoice.id, invoiceAmounts[invoice.id] ?? "")
+          ? await approveInvoice(
+              invoice.id,
+              invoiceAmounts[invoice.id] ?? "",
+              invoiceDates[invoice.id] ?? "",
+            )
           : await rejectInvoice(invoice.id, rejectNote.trim());
       setMessage(result.message);
       setPending((current) => current.filter((item) => item.id !== invoice.id));
@@ -83,6 +91,11 @@ export function AdminInvoicesPage() {
       setPendingAction(null);
       setRejectNote("");
       setInvoiceAmounts((current) => {
+        const next = { ...current };
+        delete next[invoice.id];
+        return next;
+      });
+      setInvoiceDates((current) => {
         const next = { ...current };
         delete next[invoice.id];
         return next;
@@ -153,25 +166,41 @@ export function AdminInvoicesPage() {
                     <h2 className="mt-1 text-lg font-semibold text-ink">
                       {invoice.userName} · {invoice.companyName}
                     </h2>
-                    <p className="text-sm text-muted">{invoice.invoiceDate}</p>
+                    <p className="text-sm text-muted">
+                      {invoice.invoiceDate || messages.invoices.datePending}
+                    </p>
                     <p className="mt-1 text-sm font-medium text-ink">
                       {messages.invoices.distributor}: {invoice.distributor}
                     </p>
                   </div>
-                  <label className="block text-sm font-medium text-ink">
-                    {messages.admin.invoiceAmount}
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      required
-                      value={invoiceAmounts[invoice.id] ?? ""}
-                      onChange={(event) =>
-                        setInvoiceAmounts((current) => ({ ...current, [invoice.id]: event.target.value }))
-                      }
-                      className="mt-1 h-10 w-full rounded-md border border-line px-3 text-right tabular-nums"
-                    />
-                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-sm font-medium text-ink">
+                      {messages.invoices.date}
+                      <input
+                        type="date"
+                        required
+                        value={invoiceDates[invoice.id] ?? ""}
+                        onChange={(event) =>
+                          setInvoiceDates((current) => ({ ...current, [invoice.id]: event.target.value }))
+                        }
+                        className="mt-1 h-10 w-full rounded-md border border-line px-3"
+                      />
+                    </label>
+                    <label className="block text-sm font-medium text-ink">
+                      {messages.admin.invoiceAmount}
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        required
+                        value={invoiceAmounts[invoice.id] ?? ""}
+                        onChange={(event) =>
+                          setInvoiceAmounts((current) => ({ ...current, [invoice.id]: event.target.value }))
+                        }
+                        className="mt-1 h-10 w-full rounded-md border border-line px-3 text-right tabular-nums"
+                      />
+                    </label>
+                  </div>
                 </div>
                 <ul className="mt-3 space-y-1 rounded-lg bg-canvas/70 px-3 py-2.5 text-sm">
                   {invoice.products.map((line) => (
@@ -198,7 +227,12 @@ export function AdminInvoicesPage() {
                   )}
                   <button
                     type="button"
-                    disabled={busy || !invoiceAmounts[invoice.id] || Number(invoiceAmounts[invoice.id]) <= 0}
+                    disabled={
+                      busy ||
+                      !invoiceDates[invoice.id] ||
+                      !invoiceAmounts[invoice.id] ||
+                      Number(invoiceAmounts[invoice.id]) <= 0
+                    }
                     onClick={() => setPendingAction({ type: "approve", invoice })}
                     className="inline-flex h-9 items-center rounded-md bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                   >
@@ -254,7 +288,7 @@ export function AdminInvoicesPage() {
                         <p className="text-xs text-muted">{invoice.companyName}</p>
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        {invoice.invoiceDate}
+                        {invoice.invoiceDate || messages.invoices.datePending}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {new Date(invoice.updatedAt).toLocaleString(dateLocale)}

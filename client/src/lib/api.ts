@@ -376,10 +376,10 @@ export function getReviewedInvoices() {
   return request<{ invoices: AdminInvoice[] }>("/api/invoices/admin/reviewed");
 }
 
-export function approveInvoice(id: string, billedAmountTnd: string, note = "") {
+export function approveInvoice(id: string, billedAmountTnd: string, invoiceDate: string, note = "") {
   return request<{ invoice: AdminInvoice; message: string }>(`/api/invoices/admin/${id}/approve`, {
     method: "POST",
-    body: JSON.stringify({ billedAmountTnd, note }),
+    body: JSON.stringify({ billedAmountTnd, invoiceDate, note }),
   });
 }
 

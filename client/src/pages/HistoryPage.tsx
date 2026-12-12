@@ -181,7 +181,9 @@ export function HistoryPage() {
                             <p className="font-semibold text-sika-red">{invoice.reference}</p>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-ink">
-                            {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")}
+                            {invoice.invoiceDate
+                              ? new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")
+                              : messages.invoices.datePending}
                           </td>
                           <td className="px-4 py-3 text-ink">{invoice.distributor}</td>
                           <td className="px-4 py-3">

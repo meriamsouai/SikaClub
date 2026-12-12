@@ -16,7 +16,7 @@ export const invoiceLineSchema = z.object({
 });
 
 export const createInvoiceSchema = z.object({
-  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   lines: z
     .string()
     .transform((value, ctx) => {

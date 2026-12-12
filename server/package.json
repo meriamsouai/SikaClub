@@ -9,7 +9,7 @@
     "seed": "tsx src/scripts/seed.ts",
     "migrate:reset-legacy-loyalty": "tsx src/scripts/resetLegacyLoyalty.ts",
     "migrate:remove-avoirs": "tsx src/scripts/removeAvoirData.ts",
-    "test": "tsx --test src/lib/points.test.ts"
+    "test": "tsx --test src/lib/points.test.ts src/validation/invoice.test.ts"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",

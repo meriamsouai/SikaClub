@@ -138,7 +138,9 @@ export function AdminClientDetailPage() {
                   <div>
                     <p className="font-semibold text-ink">{invoice.reference}</p>
                     <p className="mt-0.5 text-sm text-muted">
-                      {messages.invoices.date}: {dateOnly(invoice.invoiceDate)} · {invoice.distributor}
+                      {messages.invoices.date}:{" "}
+                      {invoice.invoiceDate ? dateOnly(invoice.invoiceDate) : messages.invoices.datePending} ·{" "}
+                      {invoice.distributor}
                     </p>
                   </div>
                   <span className={`inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(invoice.status)}`}>

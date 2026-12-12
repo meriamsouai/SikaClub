@@ -17,20 +17,9 @@ type InvoiceLineDraft = {
 };
 
 type LineWizardStep = "product" | "distributor" | "quantity";
-type PageStep = 1 | 2 | 3;
+type PageStep = 1 | 2;
 
 const MAX_INVOICE_FILES = 5;
-
-function todayDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Tunis",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
 
 function emptyLineDraft(): Omit<InvoiceLineDraft, "key"> {
   return {
@@ -91,6 +80,31 @@ function DistributorLogo({ name, logoUrl }: { name: string; logoUrl: string }) {
   );
 }
 
+function SelectedFilePreview({ file }: { file: File }) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!file.type.startsWith("image/")) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-white">
+      {previewUrl ? (
+        <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
+      ) : (
+        <span className="text-xs font-bold uppercase text-[#6C1A1A]">PDF</span>
+      )}
+    </div>
+  );
+}
+
 export function AddInvoicePage() {
   const { messages } = useLanguage();
   const copy = messages.addInvoice;
@@ -101,7 +115,6 @@ export function AddInvoicePage() {
   const [wizardOpen, setWizardOpen] = useState(true);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [pageStep, setPageStep] = useState<PageStep>(1);
-  const [invoiceDate, setInvoiceDate] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -141,7 +154,6 @@ export function AddInvoicePage() {
   const pageSteps = [
     { number: 1, label: copy.step1 },
     { number: 2, label: copy.step2 },
-    { number: 3, label: copy.step3 },
   ];
   const inputClass =
     "mt-1.5 h-11 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-sika-red focus:ring-2 focus:ring-sika-red/20";
@@ -259,19 +271,6 @@ export function AddInvoicePage() {
     setPageStep(2);
   }
 
-  function continueToReview() {
-    if (!invoiceDate) {
-      setError(copy.needInvoiceDate);
-      return;
-    }
-    if (files.length === 0) {
-      setError(copy.needFile);
-      return;
-    }
-    setError(null);
-    setPageStep(3);
-  }
-
   function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pageStep === 1 && lineEntryOpen && wizardStep === "quantity") {
@@ -279,20 +278,21 @@ export function AddInvoicePage() {
       return;
     }
     if (pageStep === 2) {
-      continueToReview();
-      return;
+      if (lines.length === 0 || files.length === 0) {
+        setError(files.length === 0 ? copy.needFile : copy.needProduct);
+        return;
+      }
+      setConfirmSubmitOpen(true);
     }
-    if (pageStep === 3) setConfirmSubmitOpen(true);
   }
 
   async function submitInvoiceAfterConfirmation() {
     clearNotice();
-    if (!invoiceDate || lines.length === 0 || files.length === 0) {
-      setError(!invoiceDate ? copy.needInvoiceDate : files.length === 0 ? copy.needFile : copy.needProduct);
+    if (lines.length === 0 || files.length === 0) {
+      setError(files.length === 0 ? copy.needFile : copy.needProduct);
       return;
     }
     const body = new FormData();
-    body.append("invoiceDate", invoiceDate);
     body.append(
       "lines",
       JSON.stringify(
@@ -311,7 +311,6 @@ export function AddInvoicePage() {
       setSuccess(true);
       setLines([]);
       setFiles([]);
-      setInvoiceDate("");
       setPageStep(1);
       setWizardOpen(true);
       setDraft(emptyLineDraft());
@@ -462,7 +461,7 @@ export function AddInvoicePage() {
                     </div>
                   ) : null}
                   <label className="block text-sm font-medium text-ink">
-                    <span className="font-medium text-sika-red">{copy.unitLabel}</span>
+                    <span className="font-medium text-[#6C1A1A]">{copy.unitLabel}</span>
                     <select
                       value={draft.quantityUnit}
                       onChange={(event) =>
@@ -481,7 +480,7 @@ export function AddInvoicePage() {
                     </select>
                   </label>
                   <label className="block text-sm font-medium text-ink">
-                    <span className="font-medium text-sika-red">{copy.quantity}</span>
+                    <span className="font-medium text-[#6C1A1A]">{copy.quantity}</span>
                     <input
                       type="number"
                       min="1"
@@ -517,24 +516,15 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={goBackInWizard}
-                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
                     >
                       {copy.back}
                     </button>
-                  ) : lines.length > 0 && !editingKey ? (
+                  ) : lines.length > 0 || editingKey ? (
                     <button
                       type="button"
                       onClick={cancelLine}
-                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
-                    >
-                      {copy.cancel}
-                    </button>
-                  ) : null}
-                  {editingKey ? (
-                    <button
-                      type="button"
-                      onClick={cancelLine}
-                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                      className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
                     >
                       {copy.cancel}
                     </button>
@@ -597,7 +587,7 @@ export function AddInvoicePage() {
                     <button
                       type="button"
                       onClick={startLine}
-                      className="inline-flex h-11 items-center justify-center rounded-lg bg-[#A65E00] px-4 text-sm font-semibold text-white hover:bg-[#874D00]"
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
                     >
                       {copy.addAnother}
                     </button>
@@ -618,110 +608,17 @@ export function AddInvoicePage() {
 
         {pageStep === 2 ? (
           <section className="overflow-hidden rounded-xl border-2 border-[#6C1A1A]/50 bg-white shadow-sm">
-            <div className="flex items-center gap-3 border-b border-[#6C1A1A]/20 bg-gradient-to-r from-[#6C1A1A]/15 via-orange-50 to-[#D97706]/15 px-5 py-4">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">2</span>
-              <div>
-                <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.uploadLabel}</h2>
-                <p className="text-xs text-muted sm:text-sm">{copy.uploadHint}</p>
-              </div>
-            </div>
-            <div className="space-y-5 p-5">
-              <label className="block max-w-sm text-sm font-medium text-ink">
-                <span className="font-semibold text-sika-red">{copy.invoiceDatePrompt}</span>
-                <input
-                  type="date"
-                  value={invoiceDate}
-                  max={todayDate()}
-                  onChange={(event) => setInvoiceDate(event.target.value)}
-                  className={inputClass}
-                  required
-                />
-              </label>
-              <p className="text-sm font-medium text-ink">{copy.attachmentsPrompt}</p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*,application/pdf"
-                multiple
-                className="sr-only"
-                onChange={(event) => addFiles(event.target.files)}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={files.length >= MAX_INVOICE_FILES}
-                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {files.length ? copy.addMoreFiles : copy.chooseFile}
-              </button>
-              {files.length > 0 ? (
-                <ul className="space-y-2">
-                  {files.map((file, index) => (
-                    <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
-                      <span className="min-w-0 truncate text-sm text-ink">{file.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeFile(index)}
-                        className="shrink-0 text-sm font-semibold text-sika-red hover:underline"
-                      >
-                        {copy.removeFile}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <div className="flex flex-wrap justify-between gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPageStep(1);
-                    setError(null);
-                  }}
-                  className="inline-flex h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
-                >
-                  {copy.backToProducts}
-                </button>
-                <button
-                  type="button"
-                  onClick={continueToReview}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-5 text-sm font-semibold text-white hover:bg-[#541515]"
-                >
-                  {copy.continueToSubmit}
-                </button>
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        {pageStep === 3 ? (
-          <section className="overflow-hidden rounded-xl border-2 border-[#6C1A1A]/50 bg-white shadow-sm">
             <div className="border-b border-[#6C1A1A]/20 bg-gradient-to-r from-[#6C1A1A]/15 via-orange-50 to-[#D97706]/15 px-5 py-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">3</span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">2</span>
                 <div>
-                  <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.step3}</h2>
+                  <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.step2}</h2>
                   <p className="text-xs text-muted sm:text-sm">{copy.recapTable}</p>
                   <p className="mt-1 text-sm font-semibold text-sika-red">{copy.reviewPrompt}</p>
                 </div>
               </div>
             </div>
             <div className="space-y-5 p-5">
-              <p className="text-sm text-[#6C1A1A]">
-                <span className="font-bold">{copy.invoiceDate}:</span>{" "}
-                <span className="font-semibold text-ink">{invoiceDate}</span>
-              </p>
-              <div>
-                <p className="text-sm font-bold text-[#6C1A1A]">
-                  {copy.attachmentsLabel}: <span className="text-black">{files.length}</span>
-                </p>
-                <ul className="mt-2 space-y-1">
-                  {files.map((file, index) => (
-                    <li key={`${file.name}-${file.lastModified}-${index}`} className="break-all text-sm text-ink">
-                      {file.name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
               <p className="text-sm font-bold text-[#6C1A1A]">{copy.purchasesRegistered}</p>
               <div className="space-y-3">
                 {lines.map((line) => {
@@ -748,21 +645,66 @@ export function AddInvoicePage() {
                   );
                 })}
               </div>
+              <div className="space-y-3 border-t border-line pt-5">
+                <div>
+                  <p className="text-sm font-semibold text-[#6C1A1A]">{copy.uploadLabel}</p>
+                  <p className="mt-1 text-xs text-muted">{copy.uploadHint}</p>
+                </div>
+                <p className="text-sm font-semibold text-sika-red">{copy.attachmentsPrompt}</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,application/pdf"
+                  multiple
+                  className="sr-only"
+                  onChange={(event) => addFiles(event.target.files)}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={files.length >= MAX_INVOICE_FILES}
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-4 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {files.length ? copy.addMoreFiles : copy.chooseFile}
+                </button>
+                {files.length > 0 ? (
+                  <ul className="space-y-2">
+                    {files.map((file, index) => (
+                      <li
+                        key={`${file.name}-${file.lastModified}-${index}`}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <SelectedFilePreview file={file} />
+                          <span className="min-w-0 break-all text-sm text-ink">{file.name}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFile(index)}
+                          className="shrink-0 text-sm font-semibold text-sika-red hover:underline"
+                        >
+                          {copy.removeFile}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
               <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setPageStep(2);
+                    setPageStep(1);
                     setError(null);
                   }}
-                  className="inline-flex h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-4 text-sm font-semibold text-white hover:brightness-95"
                 >
-                  {copy.backToUpload}
+                  {copy.backToProducts}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || loading}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-6 text-sm font-semibold text-white hover:bg-[#541515] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#6C1A1A] to-[#D97706] px-6 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? copy.submitting : copy.submit}
                 </button>

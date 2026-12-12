@@ -5,6 +5,7 @@ import { recordAdminAction } from "../lib/audit";
 import {
   addRationals,
   calculateWeightedDocument,
+  currentTunisDate,
   isInvoiceSubmissionDateAllowed,
   parseTndToCents,
   rationalToNumber,
@@ -114,14 +115,6 @@ router.post(
     if (!parsed.success) {
       throw new AppError(400, "Certains champs sont invalides.", "VALIDATION");
     }
-    if (!isInvoiceSubmissionDateAllowed(parsed.data.invoiceDate)) {
-      throw new AppError(
-        400,
-        "La date de facture est invalide ou le délai de soumission de cette année est dépassé.",
-        "INVOICE_DEADLINE",
-      );
-    }
-
     const productIds = parsed.data.lines.map((line) => line.productId);
     const products = await ProductModel.find({
       _id: { $in: productIds },
@@ -157,7 +150,7 @@ router.post(
     const invoice = await InvoiceModel.create({
       user: req.authUser!._id,
       distributor: distributors.join(" · "),
-      invoiceDate: parsed.data.invoiceDate,
+      invoiceDate: parsed.data.invoiceDate ?? "",
       products: lines,
       fileUrl: fileUrls[0],
       fileUrls,
@@ -266,6 +259,18 @@ router.post(
         if (invoice.status !== "pending") {
           throw new AppError(400, "Cette facture n’est pas en attente.", "VALIDATION");
         }
+        const invoiceDate =
+          typeof req.body?.invoiceDate === "string" && req.body.invoiceDate.trim()
+            ? req.body.invoiceDate.trim()
+            : invoice.invoiceDate ?? "";
+        if (!isInvoiceSubmissionDateAllowed(invoiceDate, currentTunisDate(invoice.createdAt))) {
+          throw new AppError(
+            400,
+            "La date de facture est invalide ou le délai de soumission de cette année est dépassé.",
+            "INVOICE_DEADLINE",
+          );
+        }
+        invoice.invoiceDate = invoiceDate;
 
         const user = await UserModel.findById(invoice.user).session(session);
         if (!user) throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
