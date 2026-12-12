@@ -5,11 +5,9 @@ import {
   lotExpiryDate,
   planFifoAllocations,
 } from "./points";
-import { AvoirModel } from "../models/Avoir";
 import { GiftRedemptionModel } from "../models/GiftRedemption";
 import { InvoiceModel } from "../models/Invoice";
 import { PointEntryModel } from "../models/PointEntry";
-import { PointFollowUpCaseModel } from "../models/PointFollowUpCase";
 import { PointsLotModel } from "../models/PointsLot";
 import { UserModel } from "../models/User";
 
@@ -85,88 +83,6 @@ export async function restoreRedemptionLots(input: {
   await refreshCachedPointsBalance(input.userId, input.session);
 }
 
-export async function removeUnspentFromLots(input: {
-  userId: UserId;
-  year: number;
-  pointsCents: number;
-  session: ClientSession;
-}): Promise<{
-  removedCents: number;
-  spentLotIds: Types.ObjectId[];
-}> {
-  const lots = await activePointLots(input.userId, input.session);
-  lots.sort((left, right) => {
-    if (left.year === input.year && right.year !== input.year) return -1;
-    if (right.year === input.year && left.year !== input.year) return 1;
-    return left.year - right.year || left.createdAt.getTime() - right.createdAt.getTime();
-  });
-
-  let remaining = input.pointsCents;
-  let removedCents = 0;
-  for (const lot of lots) {
-    if (remaining === 0) break;
-    const pointsCents = Math.min(remaining, lot.remainingPointsCents);
-    if (pointsCents === 0) continue;
-    const updated = await PointsLotModel.updateOne(
-      { _id: lot._id, remainingPointsCents: { $gte: pointsCents } },
-      {
-        $inc: {
-          remainingPointsCents: -pointsCents,
-          clawedBackPointsCents: pointsCents,
-        },
-      },
-      { session: input.session },
-    );
-    if (updated.modifiedCount !== 1) throw new Error("A points lot changed during avoir processing.");
-    remaining -= pointsCents;
-    removedCents += pointsCents;
-  }
-  await refreshCachedPointsBalance(input.userId, input.session);
-  const spentLotIds: Types.ObjectId[] = [];
-  let spentToAccountFor = remaining;
-  for (const lot of lots) {
-    if (spentToAccountFor === 0) break;
-    const spentCents = Math.max(
-      0,
-      lot.earnedPointsCents - lot.clawedBackPointsCents - lot.remainingPointsCents,
-    );
-    if (spentCents === 0) continue;
-    spentLotIds.push(lot._id);
-    spentToAccountFor -= Math.min(spentToAccountFor, spentCents);
-  }
-  return { removedCents, spentLotIds };
-}
-
-export async function deductAvailablePoints(input: {
-  userId: UserId;
-  pointsCents: number;
-  session: ClientSession;
-}): Promise<number> {
-  const lots = await activePointLots(input.userId, input.session);
-  let remaining = input.pointsCents;
-  let deductedCents = 0;
-  for (const lot of lots) {
-    if (remaining === 0) break;
-    const pointsCents = Math.min(remaining, lot.remainingPointsCents);
-    if (pointsCents === 0) continue;
-    const updated = await PointsLotModel.updateOne(
-      { _id: lot._id, remainingPointsCents: { $gte: pointsCents } },
-      {
-        $inc: {
-          remainingPointsCents: -pointsCents,
-          clawedBackPointsCents: pointsCents,
-        },
-      },
-      { session: input.session },
-    );
-    if (updated.modifiedCount !== 1) throw new Error("A points lot changed during case resolution.");
-    deductedCents += pointsCents;
-    remaining -= pointsCents;
-  }
-  await refreshCachedPointsBalance(input.userId, input.session);
-  return deductedCents;
-}
-
 export async function recordInvoicePoints(input: {
   userId: UserId;
   invoiceId: Types.ObjectId;
@@ -178,36 +94,6 @@ export async function recordInvoicePoints(input: {
   const existing = await PointsLotModel.findOne({ invoice: input.invoiceId }).session(input.session);
   if (existing) return existing;
   const expiry = lotExpiryDate(input.year);
-  let remainingPointsCents = input.pointsCents;
-  const deductionCases = await PointFollowUpCaseModel.find({
-    user: input.userId,
-    status: "resolved",
-    resolution: "deduct",
-    deductionRemainingCents: { $gt: 0 },
-  })
-    .sort({ createdAt: 1, _id: 1 })
-    .session(input.session);
-
-  for (const followUpCase of deductionCases) {
-    if (remainingPointsCents === 0) break;
-    const amount = Math.min(remainingPointsCents, followUpCase.deductionRemainingCents);
-    followUpCase.deductionRemainingCents -= amount;
-    await followUpCase.save({ session: input.session });
-    remainingPointsCents -= amount;
-    await PointEntryModel.create(
-      [
-        {
-          user: input.userId,
-          points: -amount / 100,
-          type: "case_deduction",
-          followUpCase: followUpCase._id,
-          year: input.year,
-          label: `Déduction dossier ${followUpCase._id.toString()}`,
-        },
-      ],
-      { session: input.session },
-    );
-  }
 
   const [lot] = await PointsLotModel.create(
     [
@@ -216,8 +102,8 @@ export async function recordInvoicePoints(input: {
         invoice: input.invoiceId,
         year: input.year,
         earnedPointsCents: input.pointsCents,
-        remainingPointsCents,
-        clawedBackPointsCents: input.pointsCents - remainingPointsCents,
+        remainingPointsCents: input.pointsCents,
+        clawedBackPointsCents: 0,
         expiresOn: expiry,
       },
     ],
@@ -239,30 +125,6 @@ export async function recordInvoicePoints(input: {
   );
   await refreshCachedPointsBalance(input.userId, input.session);
   return lot;
-}
-
-export async function recordAvoirAdjustment(input: {
-  userId: UserId;
-  avoirId: Types.ObjectId;
-  year: number;
-  pointsAdjustmentCents: number;
-  label: string;
-  session: ClientSession;
-}) {
-  if (input.pointsAdjustmentCents === 0) return;
-  await PointEntryModel.create(
-    [
-      {
-        user: input.userId,
-        points: input.pointsAdjustmentCents / 100,
-        type: "avoir",
-        avoir: input.avoirId,
-        year: input.year,
-        label: input.label,
-      },
-    ],
-    { session: input.session },
-  );
 }
 
 export async function recordRedemptionDebit(input: {
@@ -313,33 +175,14 @@ export async function getYearlyWeightedRevenue(userId: UserId, year: number, ses
     status: "approved",
     invoiceDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
   });
-  let avoirQuery = AvoirModel.find({
-    user: userId,
-    status: "approved",
-    originalInvoice: { $exists: true },
-  });
-  if (session) {
-    invoiceQuery = invoiceQuery.session(session);
-    avoirQuery = avoirQuery.session(session);
-  }
-  const [invoices, avoirs] = await Promise.all([invoiceQuery, avoirQuery]);
+  if (session) invoiceQuery = invoiceQuery.session(session);
+  const invoices = await invoiceQuery;
   const yearlyInvoices = invoices.filter((invoice) => invoice.invoiceDate.startsWith(`${year}-`));
-  const yearlyAvoirs = avoirs.filter((avoir) => {
-    return yearlyInvoices.some((invoice) => invoice._id.equals(avoir.originalInvoice));
-  });
   let weightedRevenue = { numerator: 0n, denominator: 1n };
   for (const invoice of yearlyInvoices) {
     if (!invoice.calculationSnapshot) continue;
     const { weightedRevenueNumerator, weightedRevenueDenominator } = invoice.calculationSnapshot;
     weightedRevenue = addRational(weightedRevenue, BigInt(weightedRevenueNumerator), BigInt(weightedRevenueDenominator));
-  }
-  for (const avoir of yearlyAvoirs) {
-    if (!avoir.weightedRevenueNumerator || !avoir.weightedRevenueDenominator) continue;
-    weightedRevenue = addRational(
-      weightedRevenue,
-      -BigInt(avoir.weightedRevenueNumerator),
-      BigInt(avoir.weightedRevenueDenominator),
-    );
   }
   return weightedRevenue;
 }
@@ -367,31 +210,15 @@ export async function getYearlyValidatedAmountCents(userId: UserId, year: number
     status: "approved",
     invoiceDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
   }).select("billedAmountCents");
-  let avoirsQuery = AvoirModel.find({ user: userId, status: "approved" }).select(
-    "creditedAmountCents originalInvoice",
-  );
-  if (session) {
-    invoicesQuery = invoicesQuery.session(session);
-    avoirsQuery = avoirsQuery.session(session);
-  }
-  const [invoices, avoirs] = await Promise.all([invoicesQuery, avoirsQuery]);
-  const invoiceIds = new Set(invoices.map((invoice) => invoice._id.toString()));
-  return (
-    invoices.reduce((sum, invoice) => sum + (invoice.billedAmountCents ?? 0), 0) -
-    avoirs.reduce(
-      (sum, avoir) =>
-        invoiceIds.has(avoir.originalInvoice.toString())
-          ? sum + (avoir.creditedAmountCents ?? 0)
-          : sum,
-      0,
-    )
-  );
+  if (session) invoicesQuery = invoicesQuery.session(session);
+  const invoices = await invoicesQuery;
+  return invoices.reduce((sum, invoice) => sum + (invoice.billedAmountCents ?? 0), 0);
 }
 
 export async function lifetimePointsByUserIds(userIds: UserId[]): Promise<Map<string, number>> {
   if (userIds.length === 0) return new Map();
   const rows = await PointEntryModel.aggregate<{ _id: UserId; total: number }>([
-    { $match: { user: { $in: userIds }, type: { $in: ["invoice", "avoir"] } } },
+    { $match: { user: { $in: userIds }, type: "invoice" } },
     { $group: { _id: "$user", total: { $sum: "$points" } } },
   ]);
   return new Map(rows.map((row) => [row._id.toString(), row.total]));

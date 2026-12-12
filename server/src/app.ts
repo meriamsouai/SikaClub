@@ -13,8 +13,6 @@ import giftRoutes from "./routes/gifts";
 import adRoutes from "./routes/ads";
 import invoiceRoutes from "./routes/invoices";
 import pointsRoutes from "./routes/points";
-import avoirRoutes from "./routes/avoirs";
-import pointFollowUpCaseRoutes from "./routes/pointFollowUpCases";
 
 export const app = express();
 
@@ -50,9 +48,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/gifts", giftRoutes);
 app.use("/api/ads", adRoutes);
 app.use("/api/invoices", invoiceRoutes);
-app.use("/api/avoirs", avoirRoutes);
 app.use("/api/points", pointsRoutes);
-app.use("/api/points/follow-up", pointFollowUpCaseRoutes);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ message: "Ressource introuvable.", code: "NOT_FOUND" });

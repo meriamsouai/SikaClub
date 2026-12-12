@@ -90,7 +90,7 @@ export function AdminRedemptionsPage() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
-                    {new Date(item.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                    {new Date(item.createdAt).toLocaleDateString("fr-FR")}
                   </td>
                   <td className="px-3 py-2.5">
                     {item.status === "en_cours" ? (

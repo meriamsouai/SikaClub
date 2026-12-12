@@ -29,7 +29,7 @@ export function TierLadder({ currentPalier, nextPalier, rollsRemaining }: TierLa
   const currentIndex = Math.max(0, TIERS.indexOf(currentPalier));
   const nextIndex = nextPalier ? TIERS.indexOf(nextPalier) : -1;
   const descendingTiers = [...TIERS].reverse();
-  const numberFormat = new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-GB");
+  const numberFormat = new Intl.NumberFormat(locale);
 
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">

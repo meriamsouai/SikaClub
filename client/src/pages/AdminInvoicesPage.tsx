@@ -93,7 +93,7 @@ export function AdminInvoicesPage() {
     }
   }
 
-  const dateLocale = locale === "fr" ? "fr-FR" : "en-GB";
+  const dateLocale = "fr-FR";
 
   return (
     <div className="space-y-5">

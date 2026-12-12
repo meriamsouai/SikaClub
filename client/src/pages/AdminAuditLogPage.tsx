@@ -10,7 +10,7 @@ import type { PublicAdminAuditLog } from "../types";
 
 export function AdminAuditLogPage() {
   const { user } = useAuth();
-  const { locale, messages } = useLanguage();
+  const { messages } = useLanguage();
   const copy = messages.admin;
   const [entries, setEntries] = useState<PublicAdminAuditLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +64,7 @@ export function AdminAuditLogPage() {
               {entries.map((entry) => (
                 <tr key={entry.id} className="border-b border-line last:border-0 align-top transition-colors hover:bg-canvas/50">
                   <td className="whitespace-nowrap px-3 py-2.5 text-muted">
-                    {new Date(entry.createdAt).toLocaleString(locale === "fr" ? "fr-FR" : "en-GB")}
+                    {new Date(entry.createdAt).toLocaleString("fr-FR")}
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="font-medium text-ink">{entry.actorEmail}</span>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { PointsBalanceChart } from "../components/PointsBalanceChart";
@@ -7,25 +7,22 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import {
   ApiError,
-  getMyAvoirs,
   getMyInvoices,
   getMyPoints,
   getMyRedemptions,
   resolveMediaUrl,
-  submitAvoir,
 } from "../lib/api";
 import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
 import type {
   InvoiceStatus,
   PointsSummary,
-  PublicAvoir,
   PublicGiftRedemption,
   PublicInvoice,
   PublicPointEntry,
 } from "../types";
 
-type HistoryTab = "factures" | "points" | "echanges" | "avoirs";
+type HistoryTab = "factures" | "points" | "echanges";
 
 function statusBulletClass(status: InvoiceStatus) {
   if (status === "approved") return "bg-emerald-500";
@@ -39,7 +36,6 @@ export function HistoryPage() {
   const invoicesCopy = messages.invoices;
   const pointsCopy = messages.points;
   const giftsCopy = messages.gifts;
-  const avoirsCopy = messages.avoirs;
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: HistoryTab =
@@ -47,19 +43,12 @@ export function HistoryPage() {
       ? "points"
       : tabParam === "echanges"
         ? "echanges"
-        : tabParam === "avoirs"
-          ? "avoirs"
-          : "factures";
+        : "factures";
 
   const [invoices, setInvoices] = useState<PublicInvoice[]>([]);
   const [pointEntries, setPointEntries] = useState<PublicPointEntry[]>([]);
   const [redemptions, setRedemptions] = useState<PublicGiftRedemption[]>([]);
-  const [avoirs, setAvoirs] = useState<PublicAvoir[]>([]);
   const [pointsSummary, setPointsSummary] = useState<PointsSummary | null>(null);
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState("");
-  const [avoirFiles, setAvoirFiles] = useState<File[]>([]);
-  const [avoirMessage, setAvoirMessage] = useState<string | null>(null);
-  const [avoirSubmitting, setAvoirSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,16 +56,14 @@ export function HistoryPage() {
     setLoading(true);
     setError(null);
     try {
-      const [invoiceResult, pointsResult, redemptionsResult, avoirResult] = await Promise.all([
+      const [invoiceResult, pointsResult, redemptionsResult] = await Promise.all([
         getMyInvoices(),
         getMyPoints(),
         getMyRedemptions(),
-        getMyAvoirs(),
       ]);
       setInvoices(invoiceResult.invoices);
       setPointEntries(pointsResult.entries);
       setRedemptions(redemptionsResult.redemptions);
-      setAvoirs(avoirResult.avoirs);
       setPointsSummary(pointsResult.summary);
       await refreshUser();
     } catch (err) {
@@ -101,38 +88,12 @@ export function HistoryPage() {
     return entry.label;
   }
 
-  async function submitCreditNote(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedInvoiceId || avoirFiles.length === 0) return;
-    const formData = new FormData();
-    formData.append("originalInvoiceId", selectedInvoiceId);
-    avoirFiles.forEach((file) => formData.append("files", file));
-    setAvoirSubmitting(true);
-    setError(null);
-    setAvoirMessage(null);
-    try {
-      const result = await submitAvoir(formData);
-      setAvoirMessage(result.message);
-      setAvoirFiles([]);
-      setSelectedInvoiceId("");
-      await load();
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? translateError(err.code, err.message, messages) : avoirsCopy.submitFailed,
-      );
-    } finally {
-      setAvoirSubmitting(false);
-    }
-  }
-
   const tabDescription =
     tab === "factures"
       ? invoicesCopy.description
       : tab === "points"
         ? pointsCopy.description
-        : tab === "echanges"
-          ? giftsCopy.redemptionsTabDescription
-          : avoirsCopy.description;
+        : giftsCopy.redemptionsTabDescription;
 
   return (
     <div className="space-y-6">
@@ -183,17 +144,6 @@ export function HistoryPage() {
         >
           {giftsCopy.myRedemptions}
         </button>
-        <button
-          type="button"
-          onClick={() => setTab("avoirs")}
-          className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-            tab === "avoirs"
-              ? "bg-sika-red text-white"
-              : "text-muted hover:bg-canvas hover:text-ink"
-          }`}
-        >
-          {avoirsCopy.tab}
-        </button>
       </div>
 
       {error ? <Alert>{error}</Alert> : null}
@@ -231,9 +181,7 @@ export function HistoryPage() {
                             <p className="font-semibold text-sika-red">{invoice.reference}</p>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-ink">
-                            {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString(
-                              locale === "fr" ? "fr-FR" : "en-GB",
-                            )}
+                            {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")}
                           </td>
                           <td className="px-4 py-3 text-ink">{invoice.distributor}</td>
                           <td className="px-4 py-3">
@@ -332,7 +280,14 @@ export function HistoryPage() {
                     <span className="text-sm font-medium text-ink">
                       {item.year}
                       <span className="mt-0.5 block text-xs text-muted">
-                        {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                        {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString("fr-FR")}
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {item.daysRemaining === 0
+                            ? pointsCopy.expiresToday
+                            : item.daysRemaining === 1
+                              ? pointsCopy.expiresTomorrow
+                              : pointsCopy.expiresInDays.replace("{days}", String(item.daysRemaining))}
+                        </span>
                       </span>
                     </span>
                     <strong className="text-lg tabular-nums text-sika-red">{formatPoints(item.jetons, locale)}</strong>
@@ -391,7 +346,7 @@ export function HistoryPage() {
                           {formatPoints(entry.points, locale)}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          {new Date(entry.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                          {new Date(entry.createdAt).toLocaleDateString("fr-FR")}
                         </td>
                       </tr>
                     ))
@@ -436,7 +391,7 @@ export function HistoryPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        {new Date(item.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                        {new Date(item.createdAt).toLocaleDateString("fr-FR")}
                       </td>
                     </tr>
                   ))}
@@ -447,76 +402,6 @@ export function HistoryPage() {
         </div>
       ) : null}
 
-      {tab === "avoirs" ? (
-        <div className="space-y-5">
-          {avoirMessage ?           <Alert tone="info">{avoirMessage}</Alert> : null}
-          <form onSubmit={(event) => void submitCreditNote(event)} className="grid gap-3 rounded-lg border border-line bg-white p-5 sm:grid-cols-2">
-            <label className="text-sm font-medium text-ink">
-              {avoirsCopy.originalInvoice}
-              <select
-                className="mt-1 h-11 w-full rounded-md border border-line bg-white px-3"
-                value={selectedInvoiceId}
-                onChange={(event) => setSelectedInvoiceId(event.target.value)}
-                required
-              >
-                <option value="">{avoirsCopy.selectInvoice}</option>
-                {invoices.filter((invoice) => invoice.status === "approved").map((invoice) => (
-                  <option key={invoice.id} value={invoice.id}>
-                    {invoice.reference} · {invoice.invoiceDate}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium text-ink">
-              {avoirsCopy.upload}
-              <input
-                type="file"
-                accept="image/*,application/pdf"
-                multiple
-                required
-                className="mt-1 block w-full text-sm"
-                onChange={(event) => setAvoirFiles(Array.from(event.target.files ?? []).slice(0, 5))}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={avoirSubmitting || !selectedInvoiceId || avoirFiles.length === 0}
-              className="h-10 rounded-md bg-sika-red px-4 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
-            >
-              {avoirSubmitting ? messages.addInvoice.submitting : avoirsCopy.submit}
-            </button>
-          </form>
-
-          {loading ? (
-            <p className="text-sm text-muted">{messages.nav.loading}</p>
-          ) : avoirs.length === 0 ? (
-            <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{avoirsCopy.empty}</p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-line bg-white">
-              <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-4 py-3">{giftsCopy.redemptionReference}</th>
-                    <th className="px-4 py-3">{avoirsCopy.originalInvoice}</th>
-                    <th className="px-4 py-3">{invoicesCopy.status}</th>
-                    <th className="px-4 py-3">{invoicesCopy.points}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {avoirs.map((avoir) => (
-                    <tr key={avoir.id} className="border-b border-line last:border-0">
-                      <td className="px-4 py-3 font-semibold">{avoir.reference}</td>
-                      <td className="px-4 py-3">{avoir.originalInvoiceReference}</td>
-                      <td className="px-4 py-3">{invoicesCopy.statusLabels[avoir.status]}</td>
-                      <td className="px-4 py-3 tabular-nums">{formatPoints(avoir.pointsAdjustment, locale)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, Fragment, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { AdminPageTabs } from "../components/AdminPageTabs";
 import { Alert } from "../components/Alert";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -43,8 +44,8 @@ function fullName(user: PublicUser) {
   return `${user.firstName} ${user.surname}`.trim();
 }
 
-function sortClients(list: PublicUser[], sortBy: ClientSort, locale: string) {
-  const collator = new Intl.Collator(locale === "fr" ? "fr" : "en", { sensitivity: "base" });
+function sortClients(list: PublicUser[], sortBy: ClientSort) {
+  const collator = new Intl.Collator("fr", { sensitivity: "base" });
   return [...list].sort((a, b) => {
     if (sortBy === "status") {
       const statusCmp = collator.compare(a.status, b.status);
@@ -94,20 +95,17 @@ export function AdminClientsPage() {
     const active = sortClients(
       matched.filter((user) => user.status !== "banned" && user.status !== "rejected"),
       sortBy,
-      locale,
     );
     const banned = sortClients(
       matched.filter((user) => user.status === "banned"),
       sortBy === "status" ? "name" : sortBy,
-      locale,
     );
     const rejected = sortClients(
       matched.filter((user) => user.status === "rejected"),
       sortBy === "status" ? "name" : sortBy,
-      locale,
     );
     return { activeUsers: active, bannedUsers: banned, rejectedUsers: rejected };
-  }, [users, query, sortBy, locale]);
+  }, [users, query, sortBy]);
 
   async function togglePoints(userId: string) {
     if (expandedId === userId) {
@@ -173,6 +171,12 @@ export function AdminClientsPage() {
           </td>
           <td className="px-4 py-3">
             <div className="flex flex-wrap gap-3">
+              <Link
+                to={`/admin/clients/${user.id}`}
+                className="text-sm font-semibold text-sika-red-dark hover:underline"
+              >
+                {copy.clientDetails}
+              </Link>
               <button
                 type="button"
                 onClick={() => void togglePoints(user.id)}
@@ -241,7 +245,7 @@ export function AdminClientsPage() {
                       <span className="font-semibold tabular-nums text-sika-red">
                         {entry.points > 0 ? "+" : ""}
                         {formatPoints(entry.points, locale)} ·{" "}
-                        {new Date(entry.createdAt).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                        {new Date(entry.createdAt).toLocaleDateString("fr-FR")}
                       </span>
                     </li>
                   ))}

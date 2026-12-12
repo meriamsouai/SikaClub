@@ -9,7 +9,10 @@ import { giftImagePublicPath, giftImageUpload } from "../lib/upload";
 import { adImagePublicPath, adImageUpload } from "../lib/adUpload";
 import { AdminAuditLogModel, toPublicAdminAuditLog } from "../models/AdminAuditLog";
 import { GiftModel, toAdminGift } from "../models/Gift";
+import { GiftRedemptionModel, toPublicGiftRedemption } from "../models/GiftRedemption";
+import { InvoiceModel, toAdminInvoice } from "../models/Invoice";
 import { AdModel, toPublicAd } from "../models/Ad";
+import { PointEntryModel, toPublicPointEntry } from "../models/PointEntry";
 import { ProductModel, toAdminProduct } from "../models/Product";
 import { isStaffRole, toPublicUser, UserModel } from "../models/User";
 import { requireAuth } from "../middleware/auth";
@@ -144,6 +147,58 @@ router.get(
       users: users.map((user) => ({
         ...toPublicUser(user),
         totalPoints: currentMap.get(user._id.toString()) ?? 0,
+      })),
+    });
+  }),
+);
+
+router.get(
+  "/clients/:id/details",
+  asyncHandler(async (req, res) => {
+    const user = await UserModel.findById(req.params.id);
+    if (!user || user.role !== "client") {
+      throw new AppError(404, "Compte introuvable.", "NOT_FOUND");
+    }
+
+    const [invoices, redemptions, pointEntries, currentMap] = await Promise.all([
+      InvoiceModel.find({ user: user._id }).sort({ invoiceDate: -1, createdAt: -1 }),
+      GiftRedemptionModel.find({ user: user._id }).sort({ createdAt: -1 }),
+      PointEntryModel.find({ user: user._id }).sort({ createdAt: -1 }),
+      currentPointsByUserIds([user._id]),
+    ]);
+
+    const auditTargets = [
+      { targetType: "user", targetId: user._id.toString() },
+      ...invoices.map((invoice) => ({
+        targetType: "invoice",
+        targetId: invoice._id.toString(),
+      })),
+      ...redemptions.map((redemption) => ({
+        targetType: "redemption",
+        targetId: redemption._id.toString(),
+      })),
+    ];
+    const auditEvents = await AdminAuditLogModel.find({ $or: auditTargets })
+      .select("actorEmail action summary createdAt")
+      .sort({ createdAt: -1 });
+
+    res.json({
+      user: {
+        ...toPublicUser(user),
+        totalPoints: currentMap.get(user._id.toString()) ?? 0,
+      },
+      invoices: invoices.map((invoice) => toAdminInvoice(invoice, user)),
+      redemptions: redemptions.map((redemption) => ({
+        ...toPublicGiftRedemption(redemption),
+        giftValueTnd: redemption.giftValueTnd,
+      })),
+      pointEntries: pointEntries.map(toPublicPointEntry),
+      auditEvents: auditEvents.map((event) => ({
+        id: event._id.toString(),
+        actorEmail: event.actorEmail,
+        action: event.action,
+        summary: event.summary,
+        createdAt: event.createdAt,
       })),
     });
   }),

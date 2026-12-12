@@ -70,7 +70,7 @@ export function InvoiceHistoryPage() {
               {invoices.map((invoice) => (
                 <tr key={invoice.id} className="border-b border-line last:border-0 align-top">
                   <td className="px-4 py-3 whitespace-nowrap">
-                    {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                    {new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")}
                   </td>
                   <td className="px-4 py-3">{invoice.distributor}</td>
                   <td className="px-4 py-3 font-medium">{copy.statusLabels[invoice.status]}</td>

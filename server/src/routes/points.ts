@@ -1,11 +1,9 @@
 import { Router } from "express";
 import { asyncHandler } from "../lib/asyncHandler";
-import { currentTunisDate, getCurrentTier, rationalToNumber } from "../lib/points";
+import { currentTunisDate, daysUntilDate, getCurrentTier, rationalToNumber } from "../lib/points";
 import { currentPointsBalance, getYearlyWeightedRevenue } from "../lib/pointsLedger";
-import { AvoirModel } from "../models/Avoir";
 import { InvoiceModel } from "../models/Invoice";
 import { PointEntryModel, toPublicPointEntry } from "../models/PointEntry";
-import { PointFollowUpCaseModel } from "../models/PointFollowUpCase";
 import { PointsLotModel } from "../models/PointsLot";
 import { UserModel } from "../models/User";
 import { requireAuth } from "../middleware/auth";
@@ -16,15 +14,14 @@ const router = Router();
 async function partnerSummary(userId: NonNullable<Parameters<typeof UserModel.findById>[0]>) {
   const today = currentTunisDate();
   const year = Number(today.slice(0, 4));
-  const [lots, weightedRevenue, invoices, openCases] = await Promise.all([
+  const [lots, weightedRevenue, invoices] = await Promise.all([
     PointsLotModel.find({ user: userId, expiresOn: { $gte: today } }).sort({ year: 1 }),
     getYearlyWeightedRevenue(userId, year),
     InvoiceModel.find({
       user: userId,
       status: "approved",
       invoiceDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
-    }).select("_id products"),
-    PointFollowUpCaseModel.countDocuments({ user: userId, status: "open" }),
+    }).select("products"),
   ]);
   const expiryMap = new Map<number, number>();
   for (const lot of lots) {
@@ -32,17 +29,8 @@ async function partnerSummary(userId: NonNullable<Parameters<typeof UserModel.fi
   }
   const balanceCents = lots.reduce((sum, lot) => sum + lot.remainingPointsCents, 0);
 
-  const avoirs = await AvoirModel.find({
-    user: userId,
-    status: "approved",
-    originalInvoice: { $in: invoices.map((invoice) => invoice._id) },
-  }).select("lines");
-  let rolls = invoices.reduce(
+  const rolls = invoices.reduce(
     (sum, invoice) => sum + invoice.products.reduce((lineSum, line) => lineSum + line.quantity, 0),
-    0,
-  );
-  rolls -= avoirs.reduce(
-    (sum, avoir) => sum + avoir.lines.reduce((lineSum, line) => lineSum + line.quantityRolls, 0),
     0,
   );
   const { current, next } = getCurrentTier(weightedRevenue);
@@ -61,11 +49,11 @@ async function partnerSummary(userId: NonNullable<Parameters<typeof UserModel.fi
         year: lotYear,
         jetons: cents / 100,
         expiresOn: `${lotYear + 1}-12-31`,
+        daysRemaining: daysUntilDate(`${lotYear + 1}-12-31`, today),
       })),
     currentPalier: current.name,
     nextPalier: next?.name ?? null,
     rollsRemaining,
-    redemptionUnavailable: openCases > 0,
   };
 }
 

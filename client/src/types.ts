@@ -88,7 +88,23 @@ export type AdminInvoice = PublicInvoice & {
   billedAmountCents?: number;
 };
 
-export type PointEntryType = "invoice" | "redemption" | "redemption_refund" | "avoir" | "case_deduction";
+export type AdminClientAuditEvent = {
+  id: string;
+  actorEmail: string;
+  action: string;
+  summary: string;
+  createdAt: string;
+};
+
+export type AdminClientDetails = {
+  user: PublicUser;
+  invoices: AdminInvoice[];
+  redemptions: Array<PublicGiftRedemption & { giftValueTnd: number }>;
+  pointEntries: PublicPointEntry[];
+  auditEvents: AdminClientAuditEvent[];
+};
+
+export type PointEntryType = "invoice" | "redemption" | "redemption_refund";
 
 export type PublicPointEntry = {
   id: string;
@@ -104,60 +120,16 @@ export type PublicPointEntry = {
 
 export type PointsSummary = {
   balance: number;
-  expiryByYear: Array<{ year: number; jetons: number; expiresOn: string }>;
+  expiryByYear: Array<{ year: number; jetons: number; expiresOn: string; daysRemaining: number }>;
   currentPalier: string;
   nextPalier: string | null;
   rollsRemaining: number | null;
-  redemptionUnavailable: boolean;
-};
-
-export type PublicAvoir = {
-  id: string;
-  originalInvoiceId: string;
-  originalInvoiceReference: string;
-  reference: string;
-  fileUrls: string[];
-  status: InvoiceStatus;
-  products: Array<{ productName: string; quantityRolls: number }>;
-  pointsAdjustment: number;
-  adminNote: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type AdminAvoir = PublicAvoir & {
-  userId: string;
-  userName?: string;
-  companyName?: string;
-  creditedAmountCents?: number;
-  originalBilledAmountCents?: number;
-  originalProducts: Array<{
-    productId: string;
-    productName: string;
-    productReference: string;
-    quantityRolls: number;
-  }>;
 };
 
 export type AdminProduct = PublicProduct & {
   indicativePriceCents: number;
   coefficientBps: number;
   active: boolean;
-};
-
-export type AdminPointFollowUpCase = {
-  id: string;
-  partnerName: string;
-  companyName: string;
-  email: string;
-  avoirId: string;
-  avoirReference: string;
-  originalInvoiceId: string;
-  originalInvoiceReference: string;
-  redemptions: Array<{ id: string; reference: string; giftName: string }>;
-  missingPoints: number;
-  status: "open" | "resolved";
-  createdAt: string;
 };
 
 export type RedemptionStatus = "en_cours" | "claimed" | "cancelled";

@@ -41,7 +41,7 @@ Optional local MongoDB via Docker:
 docker compose up -d
 ```
 
-The API uses MongoDB transactions for invoice approval, point spending, and avoir processing, so `MONGODB_URI` must connect to a replica set (including local deployments). The supplied Compose configuration starts a single-node `rs0` replica set.
+The API uses MongoDB transactions for invoice approval and point spending, so `MONGODB_URI` must connect to a replica set (including local deployments). The supplied Compose configuration starts a single-node `rs0` replica set.
 
 ## Loyalty setup and legacy data
 
@@ -57,6 +57,16 @@ RESET_LEGACY_LOYALTY=true npm run migrate:reset-legacy-loyalty -w server
 
 This deletes legacy invoices, point entries, and gift redemptions, and sets partner cached balances to zero. Do not run it after new loyalty lots, avoirs, or follow-up cases have been created; the script refuses that state.
 
+The in-app Avoir workflow has been removed. To delete its existing records and history, back up the database and run the separately guarded cleanup only against the intended database:
+
+```powershell
+$env:DELETE_AVOIR_DATA = "true"
+npm run migrate:remove-avoirs -w server
+Remove-Item Env:\DELETE_AVOIR_DATA
+```
+
+This removes Avoir and follow-up documents, their point-history and audit entries, Avoir counters and invoice revision fields, plus the associated uploaded Avoir files. It deliberately preserves point lots and cached partner balances, so past adjustments remain reflected in current balances.
+
 ## Run
 
 From the repository root:
@@ -67,6 +77,7 @@ npm run dev
 
 - App: http://localhost:5173
 - API: http://localhost:5000 (Vite proxies `/api` and `/uploads`)
+- The current client interface is French-only.
 
 ## Seed admin account
 
@@ -97,5 +108,5 @@ Approving a pending signup generates a password and emails it via SMTP. If SMTP 
 
 ## Main areas
 
-- Partner: invoices, yearly palier progress, expiring jetons, avoirs, gifts catalog, profile
-- Admin: approve/reject accounts and invoices, manage avoirs/follow-up cases, configure products, list clients, leaderboard, gifts, and ads
+- Partner: invoices, yearly palier progress, expiring jetons with days remaining, gifts catalog, profile
+- Admin: approve/reject accounts and invoices, configure products, list clients, leaderboard, gifts, and ads

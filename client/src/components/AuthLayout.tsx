@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { AuthFooter } from "./AuthFooter";
-import { LanguageSwitcher } from "./LanguageSwitcher";
 
 type AuthLayoutProps = {
   title: string;
@@ -15,14 +14,10 @@ export function AuthLayout({ title, description, compact = false, children }: Au
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 bg-sika-yellow px-3 py-2.5 sm:gap-4 sm:px-6">
-        <span aria-hidden="true" />
+      <header className="bg-sika-yellow px-3 py-2.5 text-center sm:px-6">
         <h1 className="whitespace-nowrap text-center text-[clamp(0.58rem,1.7vw,1.45rem)] font-semibold uppercase tracking-tight text-ink [text-shadow:0_2px_6px_rgba(28,28,28,0.35)]">
           {messages.auth.loyaltyTitle}
         </h1>
-        <div className="justify-self-end">
-          <LanguageSwitcher />
-        </div>
       </header>
       <div aria-hidden="true" className="h-1.5 bg-sika-red" />
       <main className="flex flex-1 items-center justify-center bg-[url('/images/background-3.png')] bg-cover bg-center bg-no-repeat px-4 py-10 sm:px-8">

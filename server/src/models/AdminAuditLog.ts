@@ -16,6 +16,7 @@ const adminAuditLogSchema = new Schema(
 );
 
 adminAuditLogSchema.index({ createdAt: -1 });
+adminAuditLogSchema.index({ targetType: 1, targetId: 1, createdAt: -1 });
 
 export type AdminAuditLog = InferSchemaType<typeof adminAuditLogSchema>;
 export type AdminAuditLogDocument = HydratedDocument<AdminAuditLog>;

@@ -1,12 +1,10 @@
 import type {
-  AdminAvoir,
   AdminGift,
+  AdminClientDetails,
   AdminInvoice,
-  AdminPointFollowUpCase,
   AdminProduct,
   PointsSummary,
   PublicAd,
-  PublicAvoir,
   PublicGift,
   PublicGiftRedemption,
   PublicInvoice,
@@ -254,6 +252,10 @@ export function getClients() {
   return request<{ users: PublicUser[] }>("/api/admin/clients");
 }
 
+export function getAdminClientDetails(id: string) {
+  return request<AdminClientDetails>(`/api/admin/clients/${id}/details`);
+}
+
 export function banClient(id: string) {
   return request<{ user: PublicUser; message: string }>(`/api/admin/clients/${id}/ban`, {
     method: "POST",
@@ -354,10 +356,6 @@ export function getMyPoints() {
   return request<{ entries: PublicPointEntry[]; summary: PointsSummary }>("/api/points/mine");
 }
 
-export function getMyAvoirs() {
-  return request<{ avoirs: PublicAvoir[] }>("/api/avoirs/mine");
-}
-
 export function submitInvoice(formData: FormData) {
   return request<{ invoice: PublicInvoice; message: string }>("/api/invoices", {
     method: "POST",
@@ -385,56 +383,6 @@ export function rejectInvoice(id: string, note = "") {
     method: "POST",
     body: JSON.stringify({ note }),
   });
-}
-
-export function submitAvoir(formData: FormData) {
-  return request<{ avoir: PublicAvoir; message: string }>("/api/avoirs", {
-    method: "POST",
-    body: formData,
-  });
-}
-
-export function getPendingAvoirs() {
-  return request<{ avoirs: AdminAvoir[] }>("/api/avoirs/admin/pending");
-}
-
-export function approveAvoir(
-  id: string,
-  input: { creditedAmountTnd: string; lines: Array<{ productId: string; quantityRolls: number }>; note?: string },
-) {
-  return request<{ avoir: AdminAvoir; message: string }>(`/api/avoirs/admin/${id}/approve`, {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export function rejectAvoir(id: string, note = "") {
-  return request<{ avoir: AdminAvoir; message: string }>(`/api/avoirs/admin/${id}/reject`, {
-    method: "POST",
-    body: JSON.stringify({ note }),
-  });
-}
-
-export function getAdminPointFollowUpCases(status: "open" | "resolved" = "open") {
-  return request<{ cases: AdminPointFollowUpCase[] }>(`/api/points/follow-up/admin?status=${status}`);
-}
-
-export function getOpenPointFollowUpCount() {
-  return request<{ count: number }>("/api/points/follow-up/admin/open-count");
-}
-
-export function resolvePointFollowUpCase(
-  id: string,
-  resolution: "deduct" | "recovered" | "waived",
-  note = "",
-) {
-  return request<{ case: AdminPointFollowUpCase; message: string }>(
-    `/api/points/follow-up/admin/${id}/resolve`,
-    {
-      method: "POST",
-      body: JSON.stringify({ resolution, note }),
-    },
-  );
 }
 
 export function getAdminProducts() {

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { localeLabels, locales, type Locale } from "../i18n/translations";
 import { AdsRail } from "./AdsRail";
 import { AuthFooter } from "./AuthFooter";
 import { formatPoints } from "../lib/format";
@@ -24,7 +23,7 @@ function MenuIcon() {
 
 export function AppShell() {
   const { user, logout } = useAuth();
-  const { locale, setLocale, messages } = useLanguage();
+  const { locale, messages } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -68,10 +67,6 @@ export function AppShell() {
     setAccountOpen(false);
     await logout();
     navigate("/login", { replace: true });
-  }
-
-  function chooseLocale(next: Locale) {
-    setLocale(next);
   }
 
   const mainLinks = [
@@ -186,23 +181,6 @@ export function AppShell() {
                     {messages.nav.logout}
                   </button>
 
-                  <div className="my-1 border-t border-line" />
-                  <p className="px-4 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-muted">
-                    {messages.meta.language}
-                  </p>
-                  {locales.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      role="menuitem"
-                      className={`block w-full px-4 py-2 text-left text-sm font-semibold ${
-                        option === locale ? "bg-sika-yellow-soft text-ink" : "text-ink hover:bg-canvas"
-                      }`}
-                      onClick={() => chooseLocale(option)}
-                    >
-                      {localeLabels[option]}
-                    </button>
-                  ))}
                 </div>
               ) : null}
             </div>

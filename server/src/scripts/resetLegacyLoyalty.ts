@@ -1,10 +1,8 @@
 import mongoose from "mongoose";
 import { connectDb } from "../config/db";
-import { AvoirModel } from "../models/Avoir";
 import { GiftRedemptionModel } from "../models/GiftRedemption";
 import { InvoiceModel } from "../models/Invoice";
 import { PointEntryModel } from "../models/PointEntry";
-import { PointFollowUpCaseModel } from "../models/PointFollowUpCase";
 import { PointsLotModel } from "../models/PointsLot";
 import { UserModel } from "../models/User";
 
@@ -14,10 +12,12 @@ async function resetLegacyLoyalty() {
   }
   await connectDb();
 
+  const db = mongoose.connection.db;
+  if (!db) throw new Error("MongoDB connection is unavailable.");
   const [lots, avoirs, followUpCases] = await Promise.all([
     PointsLotModel.countDocuments(),
-    AvoirModel.countDocuments(),
-    PointFollowUpCaseModel.countDocuments(),
+    db.collection("avoirs").countDocuments(),
+    db.collection("pointfollowupcases").countDocuments(),
   ]);
   if (lots + avoirs + followUpCases > 0) {
     throw new Error("New loyalty data already exists; refusing to run the legacy cleanup.");

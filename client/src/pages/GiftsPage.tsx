@@ -13,7 +13,6 @@ export function GiftsPage() {
   const { locale, messages } = useLanguage();
   const [gifts, setGifts] = useState<PublicGift[]>([]);
   const [balance, setBalance] = useState(0);
-  const [redemptionUnavailable, setRedemptionUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -29,7 +28,6 @@ export function GiftsPage() {
       const [giftsResult, pointsResult] = await Promise.all([getActiveGifts(), getMyPoints()]);
       setGifts(giftsResult.gifts);
       setBalance(pointsResult.summary.balance);
-      setRedemptionUnavailable(pointsResult.summary.redemptionUnavailable);
       await refreshUser();
     } catch (err) {
       setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : copy.loadFailed);
@@ -82,8 +80,6 @@ export function GiftsPage() {
           <img src="/images/currency.png" alt="" className="h-9 w-9 object-contain" />
         </section>
       </header>
-      {redemptionUnavailable ? <Alert>{copy.redemptionUnavailable}</Alert> : null}
-
       {error ? <Alert>{error}</Alert> : null}
       {message ? <Alert tone="warning">{message}</Alert> : null}
       {loading ? <p className="text-sm text-muted">{messages.nav.loading}</p> : null}
@@ -96,7 +92,7 @@ export function GiftsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {sortedGifts.map((gift) => {
-          const affordable = !redemptionUnavailable && points >= gift.pointsRequired;
+          const affordable = points >= gift.pointsRequired;
           const pointsLeft = Math.max(gift.pointsRequired - points, 0);
           return (
             <article

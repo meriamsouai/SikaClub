@@ -68,7 +68,14 @@ export function PointsHistoryPage() {
               <span className="text-sm font-medium text-ink">
                 {item.year}
                 <span className="mt-0.5 block text-xs text-muted">
-                  {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB")}
+                  {new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString("fr-FR")}
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {item.daysRemaining === 0
+                      ? copy.expiresToday
+                      : item.daysRemaining === 1
+                        ? copy.expiresTomorrow
+                        : copy.expiresInDays.replace("{days}", String(item.daysRemaining))}
+                  </span>
                 </span>
               </span>
               <strong className="text-lg tabular-nums text-sika-red">{formatPoints(item.jetons, locale)}</strong>

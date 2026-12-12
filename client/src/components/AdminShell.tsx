@@ -5,7 +5,6 @@ import { useLanguage } from "../context/LanguageContext";
 import { isSuperAdmin } from "../lib/roles";
 import {
   getAdminRedemptions,
-  getOpenPointFollowUpCount,
   getPendingAccounts,
   getPendingInvoices,
 } from "../lib/api";
@@ -25,14 +24,12 @@ export function AdminShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notifications, setNotifications] = useState({ pending: 0, invoices: 0, redemptions: 0, followUps: 0 });
+  const [notifications, setNotifications] = useState({ pending: 0, invoices: 0, redemptions: 0 });
 
   const navItems = [
     { to: "/admin", label: messages.admin.pending },
     { to: "/admin/factures", label: messages.admin.invoices },
     { to: "/admin/echanges", label: messages.admin.redemptions },
-    { to: "/admin/avoirs", label: messages.admin.avoirs },
-    { to: "/admin/suivi-jetons", label: messages.admin.pointFollowUps },
     { to: "/admin/clients", label: messages.admin.clients },
     { to: "/admin/produits", label: messages.admin.products },
     { to: "/admin/cadeaux", label: messages.admin.gifts },
@@ -56,15 +53,13 @@ export function AdminShell() {
         getPendingAccounts(),
         getPendingInvoices(),
         getAdminRedemptions(),
-        getOpenPointFollowUpCount(),
       ])
-      .then(([accounts, invoices, redemptions, followUps]) => {
+      .then(([accounts, invoices, redemptions]) => {
         if (active) {
           setNotifications({
             pending: accounts.users.length,
             invoices: invoices.invoices.length,
             redemptions: redemptions.redemptions.filter((item) => item.status === "en_cours").length,
-            followUps: followUps.count,
           });
         }
       })
@@ -83,7 +78,6 @@ export function AdminShell() {
     if (path === "/admin") return notifications.pending;
     if (path === "/admin/factures") return notifications.invoices;
     if (path === "/admin/echanges") return notifications.redemptions;
-    if (path === "/admin/suivi-jetons") return notifications.followUps;
     return 0;
   }
 

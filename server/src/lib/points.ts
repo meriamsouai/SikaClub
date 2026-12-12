@@ -217,6 +217,12 @@ export function lotExpiryDate(year: number): string {
   return `${year + 1}-12-31`;
 }
 
+export function daysUntilDate(date: string, today = currentTunisDate()): number {
+  const dateMs = Date.parse(`${date}T00:00:00Z`);
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  return Math.max(0, Math.floor((dateMs - todayMs) / 86_400_000));
+}
+
 export function isPointLotActive(expiresOn: string, today = currentTunisDate()): boolean {
   return expiresOn >= today;
 }
@@ -239,27 +245,4 @@ export function planFifoAllocations<T extends { remainingPointsCents: number }>(
   }
   if (remaining > 0) throw new Error("The current points balance is insufficient.");
   return allocations;
-}
-
-export function planFollowUpResolution(
-  resolution: "deduct" | "recovered" | "waived",
-  missingPointsCents: number,
-  availablePointsCents: number,
-): { deductedPointsCents: number; deductionRemainingCents: number } {
-  if (
-    !Number.isSafeInteger(missingPointsCents) ||
-    missingPointsCents < 0 ||
-    !Number.isSafeInteger(availablePointsCents) ||
-    availablePointsCents < 0
-  ) {
-    throw new Error("Follow-up point amounts must be nonnegative integer cents.");
-  }
-  if (resolution !== "deduct") {
-    return { deductedPointsCents: 0, deductionRemainingCents: 0 };
-  }
-  const deductedPointsCents = Math.min(missingPointsCents, availablePointsCents);
-  return {
-    deductedPointsCents,
-    deductionRemainingCents: missingPointsCents - deductedPointsCents,
-  };
 }

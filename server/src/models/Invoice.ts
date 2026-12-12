@@ -49,7 +49,6 @@ const invoiceSchema = new Schema(
     fileUrls: { type: [String], required: true, default: [] },
     status: { type: String, enum: INVOICE_STATUSES, default: "pending", required: true },
     billedAmountCents: { type: Number, min: 0 },
-    avoirRevision: { type: Number, default: 0, required: true },
     pointsAwarded: { type: Number, default: 0, min: 0, required: true },
     calculationSnapshot: { type: calculationSnapshotSchema },
     reference: { type: String, trim: true, default: "", index: true },

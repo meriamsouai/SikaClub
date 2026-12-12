@@ -4,17 +4,16 @@ import {
   addRationals,
   calculateWeightedDocument,
   currentTunisDate,
+  daysUntilDate,
   getCurrentTier,
   grossPointsCents,
   isInvoiceSubmissionDateAllowed,
   isPointLotActive,
   lotExpiryDate,
   parseTndToCents,
-  planFollowUpResolution,
   planFifoAllocations,
   rational,
   rationalToNumber,
-  subtractRationals,
   totalPointsCents,
   POINTS_TIERS,
 } from "./points";
@@ -85,7 +84,7 @@ test("random configured baskets stay below 3.96% gross and the 4% cap", () => {
   }
 });
 
-test("invoice order cannot change aggregate points and a full avoir reverses its invoice", () => {
+test("invoice order cannot change aggregate points", () => {
   const invoices = [
     {
       ...calculateWeightedDocument(1_180_000, [products.p36]),
@@ -121,60 +120,6 @@ test("invoice order cannot change aggregate points and a full avoir reverses its
   const anotherOrder = orderTotals([2, 0, 1]);
   assert.equal(firstOrder.credited, anotherOrder.credited);
   assert.equal(firstOrder.credited, totalPointsCents(firstOrder.weighted, firstOrder.amount));
-
-  const remainingWeighted = subtractRationals(firstOrder.weighted, invoices[2].weightedRevenueCents);
-  const remainingAmount = firstOrder.amount - invoices[2].billedAmountCents;
-  const avoirAdjustment =
-    totalPointsCents(remainingWeighted, remainingAmount) -
-    totalPointsCents(firstOrder.weighted, firstOrder.amount);
-  assert.ok(avoirAdjustment <= 0);
-  assert.equal(
-    totalPointsCents(remainingWeighted, remainingAmount),
-    totalPointsCents(
-      addRationals(invoices[0].weightedRevenueCents, invoices[1].weightedRevenueCents),
-      invoices[0].billedAmountCents + invoices[1].billedAmountCents,
-    ),
-  );
-});
-
-test("multiple partial avoirs sum to a full reversal without increasing jetons", () => {
-  const invoice = calculateWeightedDocument(1_180_000, [
-    { rolls: 25, indicativePriceCents: 11_800, coefficientBps: 10_000 },
-  ]);
-  const credits = [
-    {
-      ...calculateWeightedDocument(300_000, [
-        { rolls: 10, indicativePriceCents: 11_800, coefficientBps: 10_000 },
-      ]),
-      billedAmountCents: 300_000,
-    },
-    {
-      ...calculateWeightedDocument(880_000, [
-        { rolls: 15, indicativePriceCents: 11_800, coefficientBps: 10_000 },
-      ]),
-      billedAmountCents: 880_000,
-    },
-  ];
-  const reverseInOrder = (order: number[]) => {
-    let weighted = invoice.weightedRevenueCents;
-    let amount = 1_180_000;
-    let total = totalPointsCents(weighted, amount);
-    let adjustment = 0;
-    for (const index of order) {
-      weighted = subtractRationals(weighted, credits[index].weightedRevenueCents);
-      amount -= credits[index].billedAmountCents;
-      const nextTotal = totalPointsCents(weighted, amount);
-      assert.ok(nextTotal <= total);
-      adjustment += nextTotal - total;
-      total = nextTotal;
-    }
-    return { total, adjustment };
-  };
-  const firstOrder = reverseInOrder([0, 1]);
-  const secondOrder = reverseInOrder([1, 0]);
-  assert.equal(firstOrder.total, 0);
-  assert.equal(firstOrder.adjustment, -8_260);
-  assert.deepEqual(secondOrder, firstOrder);
 });
 
 test("Tunis dates enforce the January 31 deadline and jeton expiry", () => {
@@ -185,6 +130,9 @@ test("Tunis dates enforce the January 31 deadline and jeton expiry", () => {
   assert.equal(lotExpiryDate(2025), "2026-12-31");
   assert.equal(isPointLotActive(lotExpiryDate(2025), "2026-12-31"), true);
   assert.equal(isPointLotActive(lotExpiryDate(2025), "2027-01-01"), false);
+  assert.equal(daysUntilDate("2026-12-31", "2026-12-30"), 1);
+  assert.equal(daysUntilDate("2026-12-31", "2026-12-31"), 0);
+  assert.equal(daysUntilDate("2026-12-31", "2027-01-01"), 0);
 });
 
 test("FIFO spends the oldest unexpired lots first and rejects insufficient balance", () => {
@@ -199,23 +147,4 @@ test("FIFO spends the oldest unexpired lots first and rejects insufficient balan
   );
   assert.throws(() => planFifoAllocations(lots, 5_001), /insufficient/);
   assert.equal(parseTndToCents("1.234"), null);
-});
-
-test("follow-up resolutions deduct available points or leave recovery and waiver untouched", () => {
-  assert.deepEqual(planFollowUpResolution("deduct", 1_000, 600), {
-    deductedPointsCents: 600,
-    deductionRemainingCents: 400,
-  });
-  assert.deepEqual(planFollowUpResolution("deduct", 1_000, 1_500), {
-    deductedPointsCents: 1_000,
-    deductionRemainingCents: 0,
-  });
-  assert.deepEqual(planFollowUpResolution("recovered", 1_000, 600), {
-    deductedPointsCents: 0,
-    deductionRemainingCents: 0,
-  });
-  assert.deepEqual(planFollowUpResolution("waived", 1_000, 600), {
-    deductedPointsCents: 0,
-    deductionRemainingCents: 0,
-  });
 });

@@ -12,7 +12,7 @@ type BalancePoint = {
 
 type PointsBalanceChartProps = {
   entries: PublicPointEntry[];
-  locale: "fr" | "en";
+  locale: "fr";
   title: string;
   peakLabel: string;
   emptyLabel: string;
@@ -84,7 +84,7 @@ export function PointsBalanceChart({
       : `${linePath} L ${xAt(series.length - 1)} ${pad.top + innerH} L ${xAt(0)} ${pad.top + innerH} Z`;
 
   const hoverPoint = hoverId ? series.find((point) => point.id === hoverId) : null;
-  const dateLocale = locale === "fr" ? "fr-FR" : "en-GB";
+  const dateLocale = "fr-FR";
 
   if (series.length === 0) {
     return (
