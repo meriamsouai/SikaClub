@@ -107,7 +107,7 @@ export function AdminShell() {
       <div className="flex flex-1">
         <aside className="relative z-20 hidden w-64 shrink-0 lg:block">
           <div className="absolute inset-y-0 left-0 flex w-64 flex-col overflow-hidden border-r border-sika-yellow/60 bg-gradient-to-b from-sika-yellow-soft via-white to-white shadow-sm">
-            <div className="flex items-center border-b border-sika-yellow/40 px-3 py-4">
+            <div className="flex items-center justify-center border-b border-sika-yellow/40 px-3 py-4">
               <img
                 src="/images/logo-club.png"
                 alt={messages.meta.title}
@@ -192,9 +192,9 @@ export function AdminShell() {
             onClick={() => setMenuOpen(false)}
           />
           <div className="relative flex h-full w-72 max-w-[85vw] flex-col border-r border-sika-yellow/50 bg-gradient-to-b from-sika-yellow-soft via-white to-white shadow-xl">
-            <div className="flex items-center justify-between gap-2 border-b border-sika-yellow/40 px-4 py-4">
-              <div>
-                <img src="/images/logo-club.png" alt={messages.meta.title} className="h-auto w-24 object-contain" />
+            <div className="flex items-center justify-center gap-2 border-b border-sika-yellow/40 px-4 py-4">
+              <div className="text-center">
+                <img src="/images/logo-club.png" alt={messages.meta.title} className="mx-auto h-auto w-24 object-contain" />
                 <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">{messages.admin.workspace}</p>
               </div>
             </div>
