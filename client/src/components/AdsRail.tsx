@@ -70,7 +70,7 @@ export function AdsRail({ variant }: { variant: "desktop" | "mobile" }) {
   if (!loaded) return null;
   const current = ads[index] ?? ads[0];
   const supportNote = location.pathname === "/historique" ? (
-    <div className="mt-3 rounded-lg border border-line bg-white px-3 py-3 text-xs leading-5 text-muted shadow-sm">
+    <div className="mt-3 rounded-lg border border-[#d99a7c] bg-gradient-to-br from-[#fff3ee] via-[#f8e0d6] to-[#f6e8d7] px-4 py-4 text-sm leading-6 text-[#7b382a] shadow-sm">
       {messages.history.supportNote}{" "}
       <a href="mailto:souai.walid@tn.sika.com" className="font-semibold text-sika-red-dark hover:underline">
         souai.walid@tn.sika.com

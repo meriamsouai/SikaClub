@@ -3,7 +3,7 @@ import { Alert } from "../components/Alert";
 import { PointsBalanceChart } from "../components/PointsBalanceChart";
 import { TierLadder } from "../components/TierLadder";
 import { useLanguage } from "../context/LanguageContext";
-import { ApiError, getMyPoints } from "../lib/api";
+import { ApiError, getMyInvoices, getMyPoints } from "../lib/api";
 import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
 import type { PointsSummary, PublicPointEntry } from "../types";
@@ -13,16 +13,20 @@ export function PointsHistoryPage() {
   const copy = messages.points;
   const [summary, setSummary] = useState<PointsSummary | null>(null);
   const [entries, setEntries] = useState<PublicPointEntry[]>([]);
+  const [invoiceReferences, setInvoiceReferences] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    getMyPoints()
-      .then((result) => {
+    Promise.all([getMyPoints(), getMyInvoices()])
+      .then(([result, invoiceResult]) => {
         if (active) {
           setSummary(result.summary);
           setEntries(result.entries);
+          const references: Record<string, string> = {};
+          for (const invoice of invoiceResult.invoices) references[invoice.id] = invoice.reference;
+          setInvoiceReferences(references);
         }
       })
       .catch((err) => {
@@ -62,6 +66,8 @@ export function PointsHistoryPage() {
             currentPalier={summary.currentPalier}
             nextPalier={summary.nextPalier}
             rollsRemaining={summary.rollsRemaining}
+            tiers={summary.tiers}
+            tierResetDaysRemaining={summary.tierResetDaysRemaining}
           />
         ) : null}
       </div>
@@ -115,8 +121,22 @@ export function PointsHistoryPage() {
                 <tr><td colSpan={3} className="px-4 py-12 text-center text-muted">{copy.empty}</td></tr>
               ) : entries.map((entry) => (
                 <tr key={entry.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3">{entry.label}</td>
-                  <td className={`px-4 py-3 font-semibold tabular-nums ${entry.points < 0 ? "text-ink" : "text-sika-red"}`}>
+                  <td className="px-4 py-3">
+                    {entry.type === "invoice" && entry.invoiceId && invoiceReferences[entry.invoiceId] ? (
+                      <>
+                        <span className="font-semibold text-[#8B4A32]">{invoiceReferences[entry.invoiceId]}</span>
+                        <span className="text-ink"> — {entry.label}</span>
+                      </>
+                    ) : entry.type === "redemption" || entry.type === "redemption_refund" ? (
+                      <>
+                        <span className="font-semibold text-[#8B4A32]">{entry.label.split(" — ")[0]}</span>
+                        {entry.label.includes(" — ") ? <span className="text-ink"> — {entry.label.split(" — ").slice(1).join(" — ")}</span> : null}
+                      </>
+                    ) : entry.label}
+                  </td>
+                  <td className={`px-4 py-3 font-semibold tabular-nums ${
+                    entry.points < 0 ? "text-red-600" : entry.points > 0 ? "text-emerald-600" : "text-ink"
+                  }`}>
                     {entry.points > 0 ? "+" : ""}{formatPoints(entry.points, locale)}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</td>

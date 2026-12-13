@@ -170,6 +170,16 @@ export function AppShell() {
                     className="block w-full px-4 py-2.5 text-left text-sm font-semibold text-[#6C1A1A] hover:bg-[#6C1A1A]/5"
                     onClick={() => void handleLogout()}
                   >
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      className="mr-2 inline h-4 w-4 align-[-2px]"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <path d="M10 17l5-5-5-5M15 12H3m9-8h5a4 4 0 014 4v8a4 4 0 01-4 4h-5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                     {messages.nav.logout}
                   </button>
 
@@ -183,7 +193,13 @@ export function AppShell() {
       <div className="relative flex min-w-0 flex-1 flex-col pt-[5.75rem] sm:pt-[6.25rem] md:pt-[6.75rem]">
         <AdsRail variant="mobile" />
         <div className="flex min-h-0 flex-1">
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          <main
+            className={
+              location.pathname === "/historique"
+                ? "min-w-0 w-full flex-1 px-3 py-6 sm:px-4 lg:px-6 lg:py-8"
+                : "mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10"
+            }
+          >
             <Outlet />
           </main>
           <AdsRail variant="desktop" />

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { asyncHandler } from "../lib/asyncHandler";
-import { calculateYearlyPoints, currentTunisDate, daysUntilDate, getCurrentTier } from "../lib/points";
+import { calculateYearlyPoints, currentTunisDate, daysUntilDate, getCurrentTier, POINTS_TIERS } from "../lib/points";
 import { getYearlyPointInputs } from "../lib/pointsLedger";
 import { PointEntryModel, toPublicPointEntry } from "../models/PointEntry";
 import { PointsLotModel } from "../models/PointsLot";
@@ -38,6 +38,11 @@ async function partnerSummary(userId: NonNullable<Parameters<typeof UserModel.fi
     currentPalier: current.name,
     nextPalier: next?.name ?? null,
     rollsRemaining,
+    tiers: POINTS_TIERS.map(({ name, fromRoll }) => ({
+      name,
+      rollsNeeded: Math.max(0, fromRoll - yearlyPoints.rolls),
+    })),
+    tierResetDaysRemaining: daysUntilDate(`${year + 1}-01-01`, today),
   };
 }
 

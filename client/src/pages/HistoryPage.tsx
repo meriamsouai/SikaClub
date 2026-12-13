@@ -38,6 +38,7 @@ export function HistoryPage() {
 
   const [invoices, setInvoices] = useState<PublicInvoice[]>([]);
   const [redemptions, setRedemptions] = useState<PublicGiftRedemption[]>([]);
+  const [referenceSearch, setReferenceSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,6 +81,9 @@ export function HistoryPage() {
       : tab === "avoirs"
         ? messages.avoirs.description
         : giftsCopy.redemptionsTabDescription;
+  const filteredInvoices = invoices.filter((invoice) =>
+    invoice.reference.toLowerCase().includes(referenceSearch.trim().toLowerCase()),
+  );
 
   return (
     <div className="space-y-6">
@@ -130,76 +134,84 @@ export function HistoryPage() {
 
       {tab === "factures" ? (
         <div className="space-y-4">
+          {!loading && invoices.length > 0 ? (
+            <label className="block max-w-sm">
+              <span className="sr-only">{invoicesCopy.searchReference}</span>
+              <input
+                type="search"
+                value={referenceSearch}
+                onChange={(event) => setReferenceSearch(event.target.value)}
+                placeholder={invoicesCopy.searchReference}
+                aria-label={invoicesCopy.searchReference}
+                className="h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink shadow-sm outline-none transition focus:border-[#8B4A32] focus:ring-2 focus:ring-[#8B4A32]/15"
+              />
+            </label>
+          ) : null}
           {loading ? (
             <p className="text-sm text-muted">{messages.nav.loading}</p>
           ) : invoices.length === 0 ? (
             <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">{invoicesCopy.empty}</p>
+          ) : filteredInvoices.length === 0 ? (
+            <p className="rounded-lg border border-line bg-white px-5 py-6 text-sm text-muted">
+              {invoicesCopy.noReferenceMatch}
+            </p>
           ) : (
             <div className="overflow-hidden rounded-lg border border-line bg-white">
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+              <table className="w-full table-fixed text-left text-xs">
+                  <thead className="border-b border-line bg-canvas text-[10px] uppercase tracking-wide text-muted sm:text-[11px]">
                     <tr>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.reference}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.submittedAt}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.invoiceDate}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.products}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.points}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.status}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.adminNote}</th>
-                      <th className="px-4 py-3 font-medium">{invoicesCopy.file}</th>
+                      <th className="w-[14%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.submittedAt}</th>
+                      <th className="w-[10%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.reference}</th>
+                      <th className="w-[11%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.status}</th>
+                      <th className="w-[7%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.points}</th>
+                      <th className="w-[24%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.products}</th>
+                      <th className="w-[11%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.invoiceDate}</th>
+                      <th className="w-[9%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.file}</th>
+                      <th className="w-[14%] break-words px-2 py-3 font-medium sm:px-3">{invoicesCopy.adminNote}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {invoices.map((invoice) => {
+                    {filteredInvoices.map((invoice) => {
                       const points = invoice.status === "approved" ? invoice.pointsAwarded : null;
                       const files = invoice.fileUrls?.length ? invoice.fileUrls : [invoice.fileUrl];
 
                       return (
                         <tr key={invoice.id} className="border-b border-line align-top last:border-0">
-                          <td className="px-4 py-3">
-                            <p className="font-semibold text-sika-red">{invoice.reference}</p>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-ink">
+                          <td className="break-words px-2 py-3 text-ink sm:px-3">
                             {new Date(invoice.createdAt).toLocaleString("fr-FR")}
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-ink">
-                            {invoice.invoiceDate
-                              ? new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")
-                              : messages.invoices.datePending}
-                          </td>
-                          <td className="px-4 py-3">
-                            <ul className="min-w-[12rem] space-y-3 text-ink">
-                              {invoice.products.map((line) => (
-                                <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
-                                  <p className="font-medium leading-5">{line.productName}</p>
-                                  <p className="text-sm text-muted">
-                                    {line.distributor} · {line.quantity} {line.quantityUnit === "seaux" ? invoicesCopy.igolflexBuckets : invoicesCopy.rolls}
-                                  </p>
-                                </li>
-                              ))}
-                            </ul>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap font-semibold tabular-nums text-sika-red">
-                            {points === null ? "—" : formatPoints(points, locale)}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-2 font-medium text-ink">
+                          <td className="break-all px-2 py-3 font-semibold text-[#8B4A32] sm:px-3">{invoice.reference}</td>
+                          <td className="break-words px-2 py-3 sm:px-3">
+                            <span className="inline-flex items-start gap-1.5 font-medium text-ink">
                               <span
-                                className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusBulletClass(invoice.status)}`}
+                                className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${statusBulletClass(invoice.status)}`}
                                 aria-hidden="true"
                               />
                               {invoicesCopy.statusLabels[invoice.status]}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
-                            {invoice.adminNote?.trim() ? (
-                              <p className="max-w-[16rem] text-sm leading-5 text-ink">{invoice.adminNote}</p>
-                            ) : (
-                              <span className="text-muted">{invoicesCopy.adminNoteEmpty}</span>
-                            )}
+                          <td className="break-words px-2 py-3 font-semibold tabular-nums text-sika-red sm:px-3">
+                            {points === null ? "—" : formatPoints(points, locale)}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="break-words px-2 py-3 sm:px-3">
+                            <ul className="space-y-3 text-ink">
+                              {invoice.products.map((line) => (
+                                <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
+                                  <p className="font-medium leading-4">{line.productName}</p>
+                                  <p className="mt-1 text-[11px] leading-4 text-muted">{line.distributor}</p>
+                                  <p className="text-[11px] leading-4 text-muted">
+                                    {line.quantity} {line.quantityUnit === "seaux" ? invoicesCopy.igolflexBuckets : invoicesCopy.rolls}
+                                  </p>
+                                </li>
+                              ))}
+                            </ul>
+                          </td>
+                          <td className="break-words px-2 py-3 text-ink sm:px-3">
+                            {invoice.invoiceDate
+                              ? new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")
+                              : invoicesCopy.datePendingClient}
+                          </td>
+                          <td className="break-words px-2 py-3 sm:px-3">
                             <div className="flex flex-col gap-1">
                               {files.map((url) => (
                                 <a
@@ -219,12 +231,18 @@ export function HistoryPage() {
                               ))}
                             </div>
                           </td>
+                          <td className="break-words px-2 py-3 sm:px-3">
+                            {invoice.adminNote?.trim() ? (
+                              <p className="leading-4 text-ink">{invoice.adminNote}</p>
+                            ) : (
+                              <span className="text-muted">{invoicesCopy.adminNoteEmpty}</span>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-              </div>
             </div>
           )}
         </div>

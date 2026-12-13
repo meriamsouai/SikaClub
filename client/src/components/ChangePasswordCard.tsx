@@ -107,7 +107,7 @@ export function ChangePasswordCard() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-sika-red px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#8B4A32] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? messages.dashboard.savingPassword : messages.dashboard.savePassword}
             </button>

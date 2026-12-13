@@ -35,10 +35,6 @@ body {
   font-weight: 700;
 }
 
-.admin-main table tbody tr:nth-child(even) {
-  background-color: #fffdf5;
-}
-
 .admin-main table tbody tr:hover {
   background-color: var(--color-sika-yellow-soft);
 }

@@ -198,6 +198,8 @@ export type PointsSummary = {
   currentPalier: string;
   nextPalier: string | null;
   rollsRemaining: number | null;
+  tiers: Array<{ name: string; rollsNeeded: number }>;
+  tierResetDaysRemaining: number;
 };
 
 export type AdminProduct = PublicProduct & {
