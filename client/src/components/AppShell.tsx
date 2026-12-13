@@ -40,7 +40,7 @@ export function AppShell() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [location.pathname, user?.id]);
 
   useEffect(() => {
     setAccountOpen(false);
@@ -72,6 +72,7 @@ export function AppShell() {
   const mainLinks = [
     { to: "/factures/nouvelle", label: messages.nav.addInvoice },
     { to: "/cadeaux", label: messages.nav.gifts },
+    { to: "/points", label: messages.nav.points },
     { to: "/historique", label: messages.nav.history },
   ];
 
@@ -90,24 +91,15 @@ export function AppShell() {
             </Link>
 
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold sm:text-lg">
-                {messages.dashboard.hello},{" "}
-                <span className="text-[#6C1A1A]">
-                  {user?.firstName} {user?.surname}
-                </span>
+              <p className="truncate text-sm font-bold uppercase text-[#6C1A1A] sm:text-base">
+                {user?.firstName} {user?.surname}
               </p>
-              {user?.companyName ? (
-                <p className="truncate text-sm text-muted">{user.companyName}</p>
-              ) : null}
-            </div>
-
-            <div className="shrink-0 border-l border-line pl-3 sm:pl-5">
-              <p className="text-xs font-bold leading-4 text-ink sm:text-sm">{messages.dashboard.points}</p>
-              <div className="mt-0.5 flex items-center gap-1.5">
-                <p className="text-2xl font-bold tabular-nums leading-none text-[#6C1A1A] sm:text-3xl">
+              <div className="mt-1 flex items-center gap-1">
+                <span className="text-xs font-medium text-muted">{messages.points.eyebrow}</span>
+                <p className="text-sm font-bold tabular-nums leading-none text-ink sm:text-base">
                   {formatPoints(pointsBalance, locale)}
                 </p>
-                <img src="/images/currency.png" alt="" className="h-6 w-6 object-contain sm:h-7 sm:w-7" />
+                <img src="/images/currency.png" alt={messages.nav.points} className="h-4 w-4 object-contain sm:h-5 sm:w-5" />
               </div>
             </div>
           </div>

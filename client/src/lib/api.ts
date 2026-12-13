@@ -367,7 +367,12 @@ export function previewInvoicePoints(
   }>,
 ) {
   return request<
-    | { canEstimate: true; estimatedPoints: number }
+    | {
+        canEstimate: true;
+        estimatedRollPoints: number;
+        estimatedBonusPoints: number;
+        estimatedPoints: number;
+      }
     | { canEstimate: false }
   >("/api/invoices/points-preview", {
     method: "POST",

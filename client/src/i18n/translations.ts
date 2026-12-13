@@ -63,9 +63,9 @@ const fr = {
   },
   nav: {
     dashboard: "Profil",
-    history: "Historique",
+    history: "Historique Facture",
     invoices: "Factures",
-    points: "Jetons",
+    points: "Progres Jetons",
     addInvoice: "NOUVELLE FACTURE",
     gifts: "Nos cadeaux",
     main: "Navigation principale",
@@ -105,6 +105,8 @@ const fr = {
     eyebrow: "Factures",
     description: "Suivez le statut de vos factures et les jetons crédités.",
     date: "Date",
+    submittedAt: "Envoyée le",
+    invoiceDate: "Date de facture",
     datePending: "À compléter par l’administration",
     reference: "Référence",
     distributor: "Distributeur",
@@ -184,7 +186,8 @@ const fr = {
     year: "Année",
   },
   history: {
-    supportNote: "Besoin d’aide ?",
+    supportNote:
+      "Si vous avez des questions ou souhaitez signaler un problème, n’hésitez pas à contacter notre équipe à l’adresse",
   },
   addInvoice: {
     eyebrow: "Nouvelle facture",
@@ -192,7 +195,8 @@ const fr = {
     catalogTitle: "Enregistrez vos achats et gagnez des récompenses",
     catalogHint: "Ajoutez chaque produit de la facture, son distributeur et la quantité achetée.",
     step1: "Produits de la facture",
-    step2: "Récapitulatif et facture",
+    step2: "Ajouter la facture",
+    step3: "Récapitulatif",
     pickProduct: "Choisissez le produit acheté",
     pickDistributor: "Choisissez le distributeur",
     pickQuantity: "Indiquez la quantité",
@@ -256,13 +260,16 @@ const fr = {
     needDistributor: "Choisissez le distributeur pour chaque produit.",
     tiersHint: "Paliers",
     estimatedPoints: "Estimation des jetons si la facture est approuvée",
+    rollPointsEstimate: "Points estimés sur les rouleaux",
+    bonusPointsEstimate: "Points estimés sur le Turbo Bonus",
+    totalPointsEstimate: "Total estimé",
     estimatedHint:
       "Estimation basée sur vos factures déjà validées cette année. Le montant définitif sera calculé après approbation par l’administrateur.",
     pendingRequestsEstimate:
       "Nous ne pouvons pas vous donner d’estimation pour le moment, car vous avez déjà une ou plusieurs demandes en attente de traitement.",
     previewFailed: "Impossible de calculer l’estimation des jetons.",
     retryEstimate: "Réessayer",
-    submitSuccess: "Votre demande a été envoyée avec succès. Vous pouvez suivre votre demande",
+    submitSuccess: "Votre demande a été envoyée avec succès. Vous pouvez toujours suivre le statut de votre demande dans",
     chooseFile: "Ajouter un fichier",
     addMoreFiles: "Ajouter un fichier",
     changeFile: "Changer le fichier",
@@ -285,7 +292,7 @@ const fr = {
     needFile: "Téléversez au moins un fichier de facture (5 maximum).",
     submitFailed: "Impossible d’envoyer la facture.",
     loadFailed: "Impossible de charger les produits.",
-    trackRequest: "ici",
+    trackRequest: "Historique Facture",
   },
   gifts: {
     title: "Nos cadeaux",

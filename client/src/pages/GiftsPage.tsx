@@ -72,7 +72,7 @@ export function GiftsPage() {
           <h1 className="text-3xl font-semibold tracking-tight text-ink">{copy.title}</h1>
           <p className="mt-1 text-sm text-muted">{copy.description}</p>
         </div>
-        <section className="flex items-center justify-between gap-5 rounded-xl border border-sika-yellow bg-white px-4 py-3 shadow-sm sm:min-w-52">
+        <section className="flex items-center justify-between gap-5 rounded-xl border border-[#8B5E34] bg-white px-4 py-3 shadow-sm sm:min-w-52">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{copy.yourPoints}</p>
             <p className="mt-0.5 text-2xl font-bold tabular-nums text-sika-red">{formatPoints(points, locale)}</p>
@@ -97,11 +97,9 @@ export function GiftsPage() {
           return (
             <article
               key={gift.id}
-              className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition-colors ${
-                affordable ? "border-sika-yellow" : "border-line"
-              }`}
+              className="group overflow-hidden rounded-xl border border-[#8B5E34] bg-white shadow-sm transition-colors"
             >
-              <div className="aspect-[4/3] bg-gradient-to-br from-sika-yellow-soft to-white p-4">
+              <div className="aspect-[4/3] bg-gradient-to-br from-[#F1E2D1] to-white p-4">
                 <div
                   className={`h-full w-full transition-[filter] duration-200 ${
                     affordable ? "" : "grayscale group-hover:grayscale-0"
@@ -118,11 +116,11 @@ export function GiftsPage() {
                 <h2 className="min-h-10 text-sm font-semibold leading-5 text-ink">{gift.name}</h2>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-medium text-muted">{copy.pointsNeeded}</span>
-                  <strong className="rounded-full bg-sika-yellow-soft px-3 py-1 text-sm tabular-nums text-sika-red-dark">
+                  <strong className="rounded-full bg-[#F1E2D1] px-3 py-1 text-sm tabular-nums text-[#4D2A00]">
                     {formatPoints(gift.pointsRequired, locale)}
                   </strong>
                 </div>
-                <p className={`min-h-8 text-xs font-medium ${affordable ? "text-ink" : "text-muted"}`}>
+                <p className={`min-h-8 text-xs font-medium ${affordable ? "text-emerald-700" : "text-muted"}`}>
                   {affordable
                     ? copy.available
                     : copy.pointsLeftNeeded.replace("{count}", formatPoints(pointsLeft, locale))}
@@ -131,7 +129,7 @@ export function GiftsPage() {
                   type="button"
                   disabled={!affordable || busyId === gift.id}
                   onClick={() => setPendingGift(gift)}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-md bg-sika-red px-3 text-sm font-semibold text-white hover:bg-[#6C1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-md bg-[#4D2A00] px-3 text-sm font-semibold text-white hover:bg-[#3D2100] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busyId === gift.id ? copy.redeeming : copy.redeem}
                 </button>
@@ -154,6 +152,7 @@ export function GiftsPage() {
         confirmLabel={copy.confirmRedeem}
         cancelLabel={copy.cancelRedeem}
         busy={Boolean(busyId)}
+        tone="brown"
         onCancel={() => {
           if (!busyId) setPendingGift(null);
         }}

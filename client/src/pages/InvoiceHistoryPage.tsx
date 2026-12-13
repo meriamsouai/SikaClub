@@ -19,7 +19,11 @@ export function InvoiceHistoryPage() {
     setError(null);
     try {
       const result = await getMyInvoices();
-      setInvoices(result.invoices);
+      setInvoices(
+        [...result.invoices].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        ),
+      );
     } catch (err) {
       setError(err instanceof ApiError ? translateError(err.code, err.message, messages) : copy.loadFailed);
     } finally {
@@ -58,8 +62,8 @@ export function InvoiceHistoryPage() {
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-4 py-3 font-medium">{copy.date}</th>
-                <th className="px-4 py-3 font-medium">{copy.distributor}</th>
+                <th className="px-4 py-3 font-medium">{copy.submittedAt}</th>
+                <th className="px-4 py-3 font-medium">{copy.invoiceDate}</th>
                 <th className="px-4 py-3 font-medium">{copy.status}</th>
                 <th className="px-4 py-3 font-medium">{copy.details}</th>
                 <th className="px-4 py-3 font-medium">{copy.points}</th>
@@ -70,17 +74,21 @@ export function InvoiceHistoryPage() {
               {invoices.map((invoice) => (
                 <tr key={invoice.id} className="border-b border-line last:border-0 align-top">
                   <td className="px-4 py-3 whitespace-nowrap">
+                    {new Date(invoice.createdAt).toLocaleString("fr-FR")}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
                     {invoice.invoiceDate
                       ? new Date(`${invoice.invoiceDate}T12:00:00`).toLocaleDateString("fr-FR")
                       : messages.invoices.datePending}
                   </td>
-                  <td className="px-4 py-3">{invoice.distributor}</td>
                   <td className="px-4 py-3 font-medium">{copy.statusLabels[invoice.status]}</td>
                   <td className="px-4 py-3">
                     <ul className="space-y-1">
                       {invoice.products.map((line) => (
                         <li key={`${invoice.id}-${line.productId}-${line.distributor}-${line.quantity}`}>
-                          {line.productName} · {line.distributor} · {line.quantity} {line.quantityUnit}
+                          <span className="font-medium">{line.productName}</span>
+                          <span className="block text-xs text-muted">{copy.distributor}: {line.distributor}</span>
+                          <span className="block">{line.quantity} {line.quantityUnit}</span>
                         </li>
                       ))}
                     </ul>

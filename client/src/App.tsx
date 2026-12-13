@@ -22,6 +22,7 @@ import { GiftsPage } from "./pages/GiftsPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
+import { PointsHistoryPage } from "./pages/PointsHistoryPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SignupPage } from "./pages/SignupPage";
 
@@ -40,7 +41,7 @@ export function App() {
           <Route path="/factures/nouvelle" element={<AddInvoicePage />} />
           <Route path="/historique" element={<HistoryPage />} />
           <Route path="/factures" element={<Navigate to="/historique" replace />} />
-          <Route path="/points" element={<Navigate to="/historique?tab=points" replace />} />
+          <Route path="/points" element={<PointsHistoryPage />} />
           <Route path="/gagner-points" element={<Navigate to="/factures/nouvelle" replace />} />
           <Route path="/cadeaux" element={<GiftsPage />} />
           <Route path="/profil" element={<DashboardPage />} />

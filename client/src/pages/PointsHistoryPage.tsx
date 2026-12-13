@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
+import { PointsBalanceChart } from "../components/PointsBalanceChart";
 import { TierLadder } from "../components/TierLadder";
 import { useLanguage } from "../context/LanguageContext";
 import { ApiError, getMyPoints } from "../lib/api";
 import { formatPoints } from "../lib/format";
 import { translateError } from "../i18n/translations";
-import type { PointsSummary } from "../types";
+import type { PointsSummary, PublicPointEntry } from "../types";
 
 export function PointsHistoryPage() {
   const { locale, messages } = useLanguage();
   const copy = messages.points;
   const [summary, setSummary] = useState<PointsSummary | null>(null);
+  const [entries, setEntries] = useState<PublicPointEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -18,7 +20,10 @@ export function PointsHistoryPage() {
     let active = true;
     getMyPoints()
       .then((result) => {
-        if (active) setSummary(result.summary);
+        if (active) {
+          setSummary(result.summary);
+          setEntries(result.entries);
+        }
       })
       .catch((err) => {
         if (active) {
@@ -82,6 +87,44 @@ export function PointsHistoryPage() {
             </li>
           )) : <li className="rounded-lg bg-canvas px-4 py-3 text-sm text-muted">{copy.empty}</li>}
         </ul>
+      </section>
+      {entries.length ? (
+        <PointsBalanceChart
+          entries={entries}
+          locale={locale}
+          title={copy.chartTitle}
+          peakLabel={copy.chartPeak}
+          emptyLabel={copy.chartEmpty}
+          hoverHint={copy.chartHoverHint}
+        />
+      ) : null}
+      <section className="overflow-hidden rounded-lg border border-line bg-white">
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-left text-sm">
+            <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-4 py-3 font-medium">{copy.invoice}</th>
+                <th className="px-4 py-3 font-medium">{copy.eyebrow}</th>
+                <th className="px-4 py-3 font-medium">{messages.invoices.date}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={3} className="px-4 py-12 text-center text-muted">{messages.nav.loading}</td></tr>
+              ) : entries.length === 0 ? (
+                <tr><td colSpan={3} className="px-4 py-12 text-center text-muted">{copy.empty}</td></tr>
+              ) : entries.map((entry) => (
+                <tr key={entry.id} className="border-b border-line last:border-0">
+                  <td className="px-4 py-3">{entry.label}</td>
+                  <td className={`px-4 py-3 font-semibold tabular-nums ${entry.points < 0 ? "text-ink" : "text-sika-red"}`}>
+                    {entry.points > 0 ? "+" : ""}{formatPoints(entry.points, locale)}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );

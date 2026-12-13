@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import { getAds } from "../lib/api";
 import type { PublicAd } from "../types";
@@ -36,6 +37,7 @@ function AdLabel({ text }: { text: string }) {
 
 export function AdsRail({ variant }: { variant: "desktop" | "mobile" }) {
   const { messages } = useLanguage();
+  const location = useLocation();
   const [ads, setAds] = useState<PublicAd[]>([]);
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -67,7 +69,15 @@ export function AdsRail({ variant }: { variant: "desktop" | "mobile" }) {
 
   if (!loaded) return null;
   const current = ads[index] ?? ads[0];
-  if (!current) return null;
+  const supportNote = location.pathname === "/historique" ? (
+    <div className="mt-3 rounded-lg border border-line bg-white px-3 py-3 text-xs leading-5 text-muted shadow-sm">
+      {messages.history.supportNote}{" "}
+      <a href="mailto:souai.walid@tn.sika.com" className="font-semibold text-sika-red-dark hover:underline">
+        souai.walid@tn.sika.com
+      </a>
+    </div>
+  ) : null;
+  if (!current) return supportNote ? <aside className="px-4 py-3">{supportNote}</aside> : null;
   const label = messages.adsBanner.label;
 
   if (variant === "mobile") {
@@ -94,6 +104,7 @@ export function AdsRail({ variant }: { variant: "desktop" | "mobile" }) {
             </div>
           ) : null}
         </div>
+        {supportNote}
       </aside>
     );
   }
@@ -122,6 +133,7 @@ export function AdsRail({ variant }: { variant: "desktop" | "mobile" }) {
             </div>
           ) : null}
         </div>
+        {supportNote}
       </div>
     </aside>
   );

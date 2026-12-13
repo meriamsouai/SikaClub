@@ -21,7 +21,7 @@ type InvoiceLineDraft = {
 
 type LineWizardStep = "product" | "distributor" | "quantity" | "turboBonus";
 type IgolflexChoice = "ask" | "yes";
-type PageStep = 1 | 2;
+type PageStep = 1 | 2 | 3;
 
 const MAX_INVOICE_FILES = 5;
 
@@ -130,7 +130,11 @@ export function AddInvoicePage() {
   const [success, setSuccess] = useState(false);
   const [lineToRemove, setLineToRemove] = useState<InvoiceLineDraft | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
-  const [estimatedPoints, setEstimatedPoints] = useState<number | null>(null);
+  const [pointEstimate, setPointEstimate] = useState<{
+    rolls: number;
+    bonus: number;
+    total: number;
+  } | null>(null);
   const [hasPendingRequests, setHasPendingRequests] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -160,15 +164,15 @@ export function AddInvoicePage() {
   }, [copy.loadFailed, messages]);
 
   useEffect(() => {
-    if (pageStep !== 2 || lines.length === 0) {
-      setEstimatedPoints(null);
+    if (pageStep !== 3 || lines.length === 0) {
+      setPointEstimate(null);
       setHasPendingRequests(false);
       setPreviewError(null);
       return;
     }
 
     let active = true;
-    setEstimatedPoints(null);
+    setPointEstimate(null);
     setHasPendingRequests(false);
     setPreviewError(null);
     setPreviewLoading(true);
@@ -193,7 +197,11 @@ export function AddInvoicePage() {
       .then((result) => {
         if (!active) return;
         if (result.canEstimate) {
-          setEstimatedPoints(result.estimatedPoints);
+          setPointEstimate({
+            rolls: result.estimatedRollPoints,
+            bonus: result.estimatedBonusPoints,
+            total: result.estimatedPoints,
+          });
         } else {
           setHasPendingRequests(true);
         }
@@ -229,6 +237,7 @@ export function AddInvoicePage() {
   const pageSteps = [
     { number: 1, label: copy.step1 },
     { number: 2, label: copy.step2 },
+    { number: 3, label: copy.step3 },
   ];
   const inputClass =
     "mt-1.5 h-11 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-sika-red focus:ring-2 focus:ring-sika-red/20";
@@ -391,6 +400,15 @@ export function AddInvoicePage() {
     setPageStep(2);
   }
 
+  function continueToRecap() {
+    if (files.length === 0) {
+      setError(copy.needFile);
+      return;
+    }
+    setError(null);
+    setPageStep(3);
+  }
+
   function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pageStep === 1 && lineEntryOpen && wizardStep === "quantity") {
@@ -401,7 +419,7 @@ export function AddInvoicePage() {
       finalizeLine(true);
       return;
     }
-    if (pageStep === 2) {
+    if (pageStep === 3) {
       if (lines.length === 0 || files.length === 0) {
         setError(files.length === 0 ? copy.needFile : copy.needProduct);
         return;
@@ -830,43 +848,12 @@ export function AddInvoicePage() {
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">2</span>
                 <div>
                   <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.step2}</h2>
-                  <p className="text-xs text-muted sm:text-sm">{copy.recapTable}</p>
+                  <p className="text-xs text-muted sm:text-sm">{copy.uploadHint}</p>
                 </div>
               </div>
             </div>
             <div className="space-y-5 p-5">
-              <p className="text-sm font-bold text-[#6C1A1A]">{copy.purchasesRegistered}</p>
               <div className="space-y-3">
-                {lines.map((line) => {
-                  const product = products.find((item) => item.id === line.productId);
-                  const rolls =
-                    Number(line.quantity) *
-                    (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
-                  return (
-                    <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
-                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
-                        {product ? <ProductThumbnail product={product} /> : null}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold leading-5 text-ink">{product?.name}</p>
-                        <p className="mt-0.5 text-xs text-muted">{line.distributor}</p>
-                        <p className="mt-1 text-xs text-ink">
-                          {line.quantity} {line.quantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
-                          {line.quantityUnit === "palettes" && product
-                            ? ` (${rolls} ${copy.quantityRolls.toLowerCase()})`
-                            : ""}
-                        </p>
-                        {line.igolflexIncluded ? (
-                          <p className="mt-1 text-xs font-medium text-[#6C1A1A]">
-                            {copy.igolflexBonus}: {line.igolflexQuantity} {copy.igolflexBuckets}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="space-y-3 border-t border-line pt-5">
                 <div>
                   <p className="text-sm font-semibold text-sika-red">{copy.attachmentsPrompt}</p>
                   <p className="mt-1 text-xs text-muted">{copy.uploadHint}</p>
@@ -887,7 +874,7 @@ export function AddInvoicePage() {
                 >
                   {files.length ? copy.addMoreFiles : copy.chooseFile}
                 </button>
-                {files.length > 0 ? (
+                {files.length ? (
                   <ul className="space-y-2">
                     {files.map((file, index) => (
                       <li
@@ -908,20 +895,121 @@ export function AddInvoicePage() {
                       </li>
                     ))}
                   </ul>
-                ) : null}
+                ) : (
+                  <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                    {copy.needFile}
+                  </p>
+                )}
               </div>
+              <div className="flex flex-wrap justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPageStep(1);
+                    setError(null);
+                  }}
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#F1E2D1] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
+                >
+                  {copy.backToProducts}
+                </button>
+                <button
+                  type="button"
+                  onClick={continueToRecap}
+                  className="inline-flex h-11 items-center justify-center rounded-lg bg-[#6C1A1A] px-6 text-sm font-semibold text-white hover:bg-[#541515]"
+                >
+                  {copy.continueToUpload}
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {pageStep === 3 ? (
+          <section className="overflow-hidden rounded-xl border-2 border-[#6C1A1A]/50 bg-white shadow-sm">
+            <div className="border-b border-[#6C1A1A]/20 bg-gradient-to-r from-[#6C1A1A]/15 via-orange-50 to-[#D97706]/15 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6C1A1A] text-sm font-bold text-white">3</span>
+                <div>
+                  <h2 className="text-base font-semibold text-ink sm:text-lg">{copy.step3}</h2>
+                  <p className="text-xs text-muted sm:text-sm">{copy.recapTable}</p>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-5 p-5">
+              <section className="space-y-3">
+                <h3 className="text-sm font-bold text-[#6C1A1A]">{copy.purchasesRegistered}</h3>
+                {lines.map((line) => {
+                  const product = products.find((item) => item.id === line.productId);
+                  const rolls = Number(line.quantity) *
+                    (line.quantityUnit === "palettes" ? product?.rollsPerPalette ?? 0 : 1);
+                  return (
+                    <div key={line.key} className="flex items-start gap-3 rounded-lg border border-line bg-canvas/40 px-3 py-3">
+                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line bg-white">
+                        {product ? <ProductThumbnail product={product} /> : null}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold leading-5 text-ink">{product?.name}</p>
+                        <p className="mt-0.5 text-xs text-muted">{copy.distributor}: {line.distributor}</p>
+                        <p className="mt-1 text-xs text-ink">
+                          {line.quantity} {line.quantityUnit === "palettes" ? copy.quantityPalettes : copy.quantityRolls}
+                          {line.quantityUnit === "palettes" && product
+                            ? ` (${rolls} ${copy.quantityRolls.toLowerCase()})`
+                            : ""}
+                        </p>
+                        {line.igolflexIncluded ? (
+                          <p className="mt-1 text-xs font-medium text-[#6C1A1A]">
+                            {copy.igolflexBonus}: {line.igolflexQuantity} {copy.igolflexBuckets}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+
+              <section className="space-y-2 border-t border-line pt-4">
+                <h3 className="text-sm font-bold text-[#6C1A1A]">
+                  {copy.attachmentsLabel} ({files.length})
+                </h3>
+                <ul className="space-y-1">
+                  {files.map((file, index) => (
+                    <li key={`${file.name}-${file.lastModified}-${index}`} className="text-sm text-ink">
+                      {index + 1}. {file.name}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => setPageStep(2)}
+                  className="text-sm font-semibold text-[#6C1A1A] underline underline-offset-2"
+                >
+                  {copy.changeFile}
+                </button>
+              </section>
+
               <div className="rounded-lg border border-[#6C1A1A]/20 bg-[#F1E2D1]/40 px-4 py-3">
                 {previewLoading ? (
                   <p className="text-sm text-muted">{messages.nav.loading}</p>
                 ) : hasPendingRequests ? (
                   <p className="text-sm leading-5 text-muted">{copy.pendingRequestsEstimate}</p>
-                ) : estimatedPoints !== null ? (
+                ) : pointEstimate ? (
                   <>
-                    <p className="text-sm font-semibold text-[#6C1A1A]">{copy.estimatedPoints}</p>
-                    <p className="mt-1 text-xl font-bold tabular-nums text-ink">
-                      {formatPoints(estimatedPoints, locale)} {messages.points.eyebrow.toLowerCase()}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-muted">{copy.estimatedHint}</p>
+                    <h3 className="text-sm font-semibold text-[#6C1A1A]">{copy.estimatedPoints}</h3>
+                    <dl className="mt-2 space-y-1 text-sm">
+                      <div className="flex justify-between gap-3">
+                        <dt>{copy.rollPointsEstimate}</dt>
+                        <dd className="font-semibold tabular-nums">{formatPoints(pointEstimate.rolls, locale)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt>{copy.bonusPointsEstimate}</dt>
+                        <dd className="font-semibold tabular-nums">{formatPoints(pointEstimate.bonus, locale)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3 border-t border-[#6C1A1A]/20 pt-2 text-base font-bold">
+                        <dt>{copy.totalPointsEstimate}</dt>
+                        <dd className="tabular-nums">{formatPoints(pointEstimate.total, locale)} {messages.points.eyebrow.toLowerCase()}</dd>
+                      </div>
+                    </dl>
+                    <p className="mt-2 text-xs leading-5 text-muted">{copy.estimatedHint}</p>
                   </>
                 ) : null}
                 {previewError ? (
@@ -937,16 +1025,17 @@ export function AddInvoicePage() {
                   </div>
                 ) : null}
               </div>
+
               <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setPageStep(1);
+                    setPageStep(2);
                     setError(null);
                   }}
                   className="inline-flex h-11 items-center justify-center rounded-lg bg-[#F1E2D1] px-4 text-sm font-semibold text-[#4D2A00] hover:brightness-95"
                 >
-                  {copy.backToProducts}
+                  {copy.back}
                 </button>
                 <button
                   type="submit"

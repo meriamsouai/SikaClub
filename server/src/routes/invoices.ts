@@ -175,31 +175,34 @@ router.post(
       throw new AppError(400, "Le produit Turbo Bonus n’est pas configuré.", "PRODUCT_CONFIG");
     }
     const productMap = new Map(products.map((product) => [product._id.toString(), product]));
-    const added = parsed.data.lines.flatMap((line) => {
+    const addedRollInputs: ProductPointsInput[] = [];
+    let bonusPointsCents = 0;
+    for (const line of parsed.data.lines) {
       const product = productMap.get(line.productId);
       if (!product?.jetonsPerRollTenths || !product.rollsPerPalette) {
         throw new AppError(400, "Configuration de points produit invalide.", "PRODUCT_CONFIG");
       }
-      const inputs: ProductPointsInput[] = [
-        {
-          rolls: quantityToRolls(line.quantity, line.quantityUnit, product.rollsPerPalette),
-          jetonsPerRollTenths: product.jetonsPerRollTenths,
-        },
-      ];
+      addedRollInputs.push({
+        rolls: quantityToRolls(line.quantity, line.quantityUnit, product.rollsPerPalette),
+        jetonsPerRollTenths: product.jetonsPerRollTenths,
+      });
       if (line.igolflexQuantity !== undefined) {
         const bonusProduct = turboBonusProduct;
         if (!bonusProduct?.pointsPerUnitCents) {
           throw new AppError(400, "Configuration de points Igolflex invalide.", "PRODUCT_CONFIG");
         }
-        inputs.push({ bonusPointsCents: pointsForQuantity(line.igolflexQuantity, bonusProduct.pointsPerUnitCents) });
+        bonusPointsCents += pointsForQuantity(line.igolflexQuantity, bonusProduct.pointsPerUnitCents);
       }
-      return inputs;
-    });
+    }
     const year = Number(currentTunisDate().slice(0, 4));
     const approvedInputs = await getYearlyPointInputs(req.authUser!._id, year);
+    const estimatedRollPoints = pointsDeltaCents(approvedInputs, addedRollInputs) / 100;
+    const estimatedBonusPoints = bonusPointsCents / 100;
     res.json({
       canEstimate: true,
-      estimatedPoints: pointsDeltaCents(approvedInputs, added) / 100,
+      estimatedRollPoints,
+      estimatedBonusPoints,
+      estimatedPoints: estimatedRollPoints + estimatedBonusPoints,
     });
   }),
 );

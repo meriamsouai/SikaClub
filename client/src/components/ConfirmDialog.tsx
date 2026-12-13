@@ -7,7 +7,7 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   cancelLabel: string;
   busy?: boolean;
-  tone?: "danger" | "primary";
+  tone?: "danger" | "primary" | "brown";
   note?: {
     label: string;
     placeholder: string;
@@ -34,25 +34,35 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const onCancelRef = useRef(onCancel);
+  const hasNote = Boolean(note);
+
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
-    confirmRef.current?.focus();
+    if (hasNote) noteRef.current?.focus();
+    else confirmRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onCancel();
+      if (event.key === "Escape" && !busy) onCancelRef.current();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       previous?.focus?.();
     };
-  }, [open, busy, onCancel]);
+  }, [open, busy, hasNote]);
 
   if (!open) return null;
 
   const confirmClass =
-    tone === "danger"
+    tone === "brown"
+      ? "bg-[#4D2A00] text-white hover:bg-[#3D2100]"
+      : tone === "danger"
       ? "bg-[#6C1A1A] text-white hover:bg-[#541515]"
       : "bg-[#6C1A1A] text-white hover:bg-[#541515]";
 
@@ -81,6 +91,7 @@ export function ConfirmDialog({
           <label className="mt-4 block text-sm font-medium text-ink">
             {note.label}
             <textarea
+              ref={noteRef}
               value={note.value}
               onChange={(event) => note.onChange(event.target.value)}
               placeholder={note.placeholder}
